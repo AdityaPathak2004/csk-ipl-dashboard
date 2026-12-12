@@ -302,6 +302,12 @@
     });
   }
 
+  // links like .../#q3 open that tab, also when only the # part of the address changes
+  window.addEventListener("hashchange", () => {
+    const tid = location.hash.slice(1);
+    if (renderers[tid]) show(tid);
+  });
+
   const start = location.hash.slice(1);
   show(renderers[start] ? start : "q1");
 })();
