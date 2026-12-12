@@ -27,12 +27,26 @@ Every player tab has a season picker (2024, 2025, 2026 or all three) and a minim
 
 ## Run it on your computer
 
+You need Python 3.11 or newer. The database is included, so no API key or internet connection is needed.
+
 ```bash
+python -m venv .venv
+source .venv/bin/activate          # on Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt
 python app.py
 ```
 
-Then open http://127.0.0.1:8051/. The SQLite database is included, so no API key is needed.
+Then open http://127.0.0.1:8051/ in a browser. Press Ctrl+C in the terminal to stop it.
+
+Two more scripts re-run the work without the dashboard:
+
+```bash
+python run_analysis.py   # re-runs every analysis, prints each finding, saves the tables to results/
+python export_data.py    # writes data/schema.sql, data/csv/ and data/README.md from the database
+```
+
+`run_analysis.py` uses the same SQL and settings as the dashboard, so the findings it prints are the ones
+the dashboard shows.
 
 ## How the GitHub Pages version works
 
@@ -63,12 +77,19 @@ cd report && latexmk -pdf csk_ipl_report.tex
 ```
 csk-ipl-dashboard/
 ├── app.py                  # Dash app: layout and callbacks
-├── queries.py              # all the SQL, shared by the app and the report script
+├── queries.py              # all the SQL, shared by the app, run_analysis.py and the report script
 ├── theme.py                # colours, fonts and the Plotly chart style
+├── run_analysis.py         # re-runs every analysis and saves the result tables to results/
+├── export_data.py          # exports the database to data/schema.sql, data/csv/ and data/README.md
+├── requirements.txt        # Python packages
 ├── assets/
 │   ├── style.css           # page styling (Dash loads it automatically)
 │   └── fonts/              # IBM Plex Sans + Source Serif 4 (SIL Open Font License)
-├── data/ipl.db             # SQLite database: matches, innings, every delivery, players, venues
+├── data/
+│   ├── ipl.db              # SQLite database: matches, innings, every delivery, players, venues
+│   ├── schema.sql          # its tables, indexes and views
+│   ├── csv/                # every table as a CSV file
+│   └── README.md           # data dictionary: what each table and column means
 ├── static_site/
 │   ├── build.py            # builds the GitHub Pages version into _site/
 │   └── app.js              # the Pages version's controls, charts and tables
@@ -85,6 +106,8 @@ csk-ipl-dashboard/
 ## Data and definitions
 
 - Ball-by-ball data from [Cricsheet](https://cricsheet.org); matches, squads and player styles from CricketData.org.
+- `data/ipl.db` holds 223 fixtures, 435 innings, 51,901 deliveries, 312 players and 14 venues. Every table
+  is also in `data/csv/`, and `data/README.md` explains each column.
 - Phases: powerplay is overs 1–6, middle overs 7–15, death overs 16–20.
 - "Rest of the league" adds together every ball the other 9 teams faced or bowled.
 - Outs count every dismissal except retired hurt, against the player who was out (run-outs included).

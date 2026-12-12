@@ -1,5 +1,5 @@
-# all the SQL for the 5 questions lives here so 04_analysis.py and app.py use the exact same queries
-# (v_balls and v_latest_team are views made in schema.sql)
+# all the SQL for the 5 questions lives here, so app.py (the dashboard) and run_analysis.py use the exact
+# same queries. v_balls and v_latest_team are views stored in data/ipl.db (see data/schema.sql).
 
 import os
 import sqlite3
@@ -25,7 +25,7 @@ def get_con():
 
 
 def run(sql, con=None, **params):
-    # defaults so older calls (e.g. 04_analysis.py) still work without the new parameters
+    # defaults, so callers can leave out the season (all three) and the phase (all overs)
     if ":season" in sql:
         params.setdefault("season", ALL_SEASONS)
     if ":phase" in sql:

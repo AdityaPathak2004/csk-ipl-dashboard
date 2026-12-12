@@ -1,0 +1,11 @@
+bowling_style_id,style_name,pace_or_spin
+1,Right-arm offbreak,spin
+2,Right-arm legbreak,spin
+3,Left-arm medium,pace
+4,Left-arm orthodox,spin
+5,Left-arm fast-medium,pace
+6,Right-arm fast-medium,pace
+7,Right-arm medium,pace
+8,Right-arm fast,pace
+9,Left-arm fast,pace
+10,Left-arm wrist-spin,spin
