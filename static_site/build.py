@@ -63,13 +63,14 @@ def build_data():
             "columns": {}}
 
     for s in A.SEASONS:
-        bar, trend, tbl = A.update_q1(s)
+        _, bar, trend, tbl = A.update_q1(s)
         rows, cols = table_parts(tbl)
-        data["q1"][s] = {"bar": fig_json(bar), "table": rows}
+        data["q1"][s] = {"bar": fig_json(bar), "table": rows, "finding": A.update_q1(s)[0]}
         data["q1"]["trend"] = fig_json(trend)
         data["columns"]["q1"] = cols
 
-        summary, bar, csk, _, best_tbl = A.update_q1b(s, A.MIN_DEFAULTS["q1b"][0], [])
+        _, bar, csk, _, best_tbl = A.update_q1b(s, A.MIN_DEFAULTS["q1b"][0], [])
+        summary = A.q1b_summary(q.run(q.Q1B_MIDDLE_BY_TYPE, season=s), s)   # app.js adds the best option
         rows, cols = table_parts(csk)
         data["columns"]["q1b-csk"] = cols
         data["columns"]["q1b"] = table_parts(best_tbl)[1]
@@ -78,7 +79,7 @@ def build_data():
                                                 season=s, min_balls=1))}
 
         data["q2"][s] = records(q.run(q.Q2_DEATH_BATTERS, season=s, min_balls=1))
-        data["columns"]["q2"] = table_parts(A.update_q2(s, 60, [])[1])[1]
+        data["columns"]["q2"] = table_parts(A.update_q2(s, 60, [])[2])[1]
 
         # powerplay ranks depend on who passes the minimum, so app.js re-ranks in the browser.
         # it needs exact balls and dot balls for that: overs and dot % are rounded, but precisely
@@ -87,19 +88,19 @@ def build_data():
         pp["balls"] = (pp.overs * 6).round().astype(int)
         pp["dots"] = (pp.dot_pct * pp.balls / 100).round().astype(int)
         data["q3"][s] = records(pp)
-        data["columns"]["q3"] = table_parts(A.update_q3(s, 120, "all")[1])[1]
+        data["columns"]["q3"] = table_parts(A.update_q3(s, 120, "all")[2])[1]
 
         for bt in ("spin", "pace"):
             data["q5"]["best"][bt][s] = records(q.run(q.Q5_BEST_VS_TYPE, bowl_type=bt, season=s, min_balls=1))
 
-    f1, f2, best_tbl = A.update_q5("spin", q.ALL_SEASONS, 60, [])
-    data["q5"]["chepauk"], data["q5"]["venues"] = fig_json(f1), fig_json(f2)
+    finding, f1, f2, best_tbl = A.update_q5("spin", q.ALL_SEASONS, 60, [])
+    data["q5"]["chepauk"], data["q5"]["venues"], data["q5"]["finding"] = fig_json(f1), fig_json(f2), finding
     data["columns"]["q5"] = table_parts(best_tbl)[1]
 
     for what in ("runs", "wickets"):
-        fig, names, ww = A.update_q4(what)
+        finding, fig, names, ww = A.update_q4(what)
         rows, cols = table_parts(names)
-        data["q4"][what] = {"bar": fig_json(fig), "names": rows}
+        data["q4"][what] = {"bar": fig_json(fig), "names": rows, "finding": finding}
         data["columns"]["q4-names"] = cols
         data["q4"]["with_without"], data["columns"]["q4-with"] = table_parts(ww)
     return data

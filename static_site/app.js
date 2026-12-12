@@ -135,6 +135,71 @@
     return before + (same + 1) / 2;
   }
 
+  // ---- same helpers and sentences as app.py
+  const signed = (x, d = 2) => (x >= 0 ? "+" : "\u2212") + Math.abs(x).toFixed(d);
+  const ordinal = (n) => n + (n % 100 >= 10 && n % 100 <= 20 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th"));
+
+  // app.py's label_positions: put each name in a free spot around its dot; drop it if there is none
+  // (CSK names always stay). Rough screen pixels for a chart about 1000 x 410.
+  function labelPositions(xs, ys, labels, order, keep, reverseX, width = 1000, height = 410) {
+    const out = xs.map(() => "top center");
+    if (!xs.length) return out;
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const sx = width / (((x1 - x0) || 1) * 1.1), sy = height / (((y1 - y0) || 1) * 1.1);
+    const placed = [];
+    for (const i of order) {
+      if (!labels[i]) continue;
+      const px = reverseX ? (x1 - xs[i]) * sx : (xs[i] - x0) * sx;
+      const py = (y1 - ys[i]) * sy;
+      const w = 6.0 * labels[i].length + 4, h = 13, g = 7;
+      const options = [
+        ["top center", [px - w / 2, py - g - h, px + w / 2, py - g]],
+        ["bottom center", [px - w / 2, py + g, px + w / 2, py + g + h]],
+        ["middle right", [px + g, py - h / 2, px + g + w, py + h / 2]],
+        ["middle left", [px - g - w, py - h / 2, px - g, py + h / 2]],
+        ["top right", [px + 2, py - g - h, px + 2 + w, py - g]],
+        ["top left", [px - 2 - w, py - g - h, px - 2, py - g]],
+        ["bottom right", [px + 2, py + g, px + 2 + w, py + g + h]],
+        ["bottom left", [px - 2 - w, py + g, px - 2, py + g + h]],
+      ];
+      const hits = (b) => placed.some((c) => b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]);
+      const free = options.find(([, b]) => !hits(b));
+      if (free) { out[i] = free[0]; placed.push(free[1]); }
+      else if (keep[i]) placed.push(options[0][1]);
+      else out[i] = null;
+    }
+    return out;
+  }
+  function placeNames(pts, xKey, yKey, reverseX) {
+    const keys = [...pts.keys()];
+    const keep = pts.map((p) => p.team === "CSK");
+    const order = keys.filter((i) => keep[i]).concat(keys.filter((i) => !keep[i]));
+    const pos = labelPositions(pts.map((p) => p[xKey]), pts.map((p) => p[yKey]), pts.map((p) => p.label), order, keep, reverseX);
+    pts.forEach((p, i) => { p.pos = pos[i] || "top center"; if (!pos[i]) p.label = ""; });
+  }
+
+  function topTarget(best) {
+    const t = best.find((r) => r.team !== "CSK");
+    return t ? ` Best option outside CSK: ${t.batter} (${t.team}), strike rate ${t.strike_rate.toFixed(1)}.` : "";
+  }
+  function q2Finding(rows, s) {
+    if (!rows.length) return "No batters pass these settings. Lower the minimum balls or untick the filter.";
+    const t = rows[0];
+    const bpo = t.balls_per_out == null ? "never dismissed" : `${t.balls_per_out.toFixed(1)} balls per dismissal`;
+    const text = `${s}: the fastest finisher on this list is ${t.batter} (${t.team}), strike rate ${t.strike_rate.toFixed(1)} with ${bpo}.`;
+    const i = rows.findIndex((r) => r.team === "CSK");
+    return i < 0 ? `${text} No CSK batter makes this list.`
+                 : `${text} CSK's best is ${rows[i].batter}, ${rows[i].strike_rate.toFixed(1)}, ${ordinal(i + 1)} of ${rows.length}.`;
+  }
+  function q3Finding(rows, s) {
+    if (!rows.length) return "No bowlers pass these settings. Lower the minimum balls.";
+    const t = rows[0];
+    const text = `${s}: the top-ranked new-ball bowler is ${t.bowler} (${t.team}), economy ${t.economy.toFixed(2)} ` +
+                 `with ${t.wkts} wickets in ${t.overs} overs.`;
+    const i = rows.findIndex((r) => r.team === "CSK");
+    return i < 0 ? `${text} No CSK bowler makes this list.` : `${text} CSK's best is ${rows[i].bowler}, ${ordinal(i + 1)} of ${rows.length}.`;
+  }
+
   function leagueLines(layout, x, y) {
     const line = { type: "line", line: { dash: "dash", width: 1.5, color: C.ink2 } };
     const font = { size: 11, color: C.ink2 };
@@ -151,13 +216,14 @@
     const pts = rows.map((r) => ({ ...r, bpo: r.balls_per_out == null ? r.balls : r.balls_per_out }));
     const srs = pts.map((p) => p.strike_rate);
     pts.forEach((p) => { p.label = averageRank(srs, p.strike_rate, true) <= 10 || p.team === "CSK" ? p.batter : ""; });
+    placeNames(pts, "bpo", "strike_rate", false);
     const trace = (name, color, keep) => {
       const d = pts.filter(keep);
       return {
         type: "scatter", mode: nameMode(), name, cliponaxis: false,
         x: d.map((p) => p.bpo), y: d.map((p) => p.strike_rate), text: d.map((p) => p.label),
         hovertext: d.map((p) => p.batter), customdata: d.map((p) => [p.team, p.runs, p.balls, p.outs]),
-        textposition: "top center", textfont: { size: 10, color: C.ink2 },
+        textposition: d.map((p) => p.pos), textfont: { size: 10, color: C.ink2 },
         marker: { size: 10, color, line: ring(color) },
         hovertemplate: `<b>%{hovertext}</b> (%{customdata[0]})<br>${yLabel}: %{y}<br>Balls per dismissal: %{x}` +
                        "<br>%{customdata[1]} runs off %{customdata[2]} balls, %{customdata[3]} outs<extra></extra>",
@@ -175,6 +241,7 @@
   // ---------------------------------------------------------------- the tabs (one function per callback in app.py)
   function renderQ1() {
     const s = value("q1-season");
+    $("q1-finding").textContent = D.q1[s].finding;
     plot("q1-bar", D.q1[s].bar);
     plot("q1-trend", D.q1.trend);
     renderTable("q1-table", D.q1[s].table, D.columns.q1);
@@ -182,13 +249,13 @@
 
   function renderQ1b() {
     const s = value("q1b-season"), min = value("q1b-min"), goodOnly = value("q1b-filter");
-    $("q1b-summary").textContent = D.q1b[s].summary;
     plot("q1b-bar", D.q1b[s].bar);
     renderTable("q1b-csk", D.q1b[s].csk, D.columns["q1b-csk"], {
       pageSize: 12, cellClass: (r, c) => (c === "sr_vs_league" && r[c] < 0 ? "neg" : ""),
     });
     let best = D.q1b[s].best.filter((r) => r.balls >= min);
     if (goodOnly) best = best.filter((r) => r.gets_out_less === 1);
+    $("q1b-summary").textContent = D.q1b[s].summary + topTarget(best);
     plot("q1b-scatter", batterScatter(best, "Strike rate against spin, overs 7–15",
                                       `Batters against spin in the middle overs, ${s}`));
     renderTable("q1b-table", best, D.columns.q1b, { pageSize: 15 });
@@ -198,6 +265,7 @@
     const s = value("q2-season"), min = value("q2-min"), goodOnly = value("q2-filter");
     let rows = D.q2[s].filter((r) => r.balls >= min);
     if (goodOnly) rows = rows.filter((r) => r.gets_out_less === 1);
+    $("q2-finding").textContent = q2Finding(rows, s);
     plot("q2-scatter", batterScatter(rows, "Strike rate in overs 16–20", `Death-overs batters, ${s}`));
     renderTable("q2-table", rows, D.columns.q2, { pageSize: 15 });
   }
@@ -218,6 +286,8 @@
     const df = type === "all" ? pool : pool.filter((p) => p.pace_or_spin === type);
     const ranks = df.map((p) => p.overall_rank);
     df.forEach((p) => { p.label = averageRank(ranks, p.overall_rank, false) <= 10 || p.team === "CSK" ? p.bowler : ""; });
+    placeNames(df, "economy", "dot_pct", true);
+    $("q3-finding").textContent = q3Finding(df, s);
 
     const maxW = Math.max(1, ...df.map((p) => p.wkts));
     const trace = (name, color, keep) => {
@@ -227,7 +297,7 @@
         x: d.map((p) => p.economy), y: d.map((p) => p.dot_pct), text: d.map((p) => p.label),
         hovertext: d.map((p) => p.bowler),
         customdata: d.map((p) => [p.team, p.style, p.overs, p.wkts, p.overall_rank]),
-        textposition: "top center", textfont: { size: 10, color: C.ink2 },
+        textposition: d.map((p) => p.pos), textfont: { size: 10, color: C.ink2 },
         marker: { size: d.map((p) => p.wkts), sizemode: "area", sizeref: (2.0 * maxW) / (24 * 24), sizemin: 4,
                   color, line: ring(color) },
         hovertemplate: "<b>%{hovertext}</b> (%{customdata[0]}, %{customdata[1]})<br>Economy: %{x}<br>Dot ball %: %{y}" +
@@ -247,6 +317,7 @@
 
   function renderQ4() {
     const what = value("q4-what");
+    $("q4-finding").textContent = D.q4[what].finding;
     plot("q4-bar", D.q4[what].bar);
     renderTable("q4-names", D.q4[what].names, D.columns["q4-names"], { pageSize: 9 });
     renderTable("q4-with", D.q4.with_without, D.columns["q4-with"], {
@@ -255,6 +326,7 @@
   }
 
   function renderQ5() {
+    $("q5-finding").textContent = D.q5.finding;
     plot("q5-chepauk", D.q5.chepauk);
     plot("q5-venues", D.q5.venues);
     const type = value("q5-type"), s = value("q5-season"), min = value("q5-min"), goodOnly = value("q5-filter");

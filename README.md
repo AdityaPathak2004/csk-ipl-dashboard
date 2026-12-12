@@ -95,6 +95,10 @@ New
   scored slower than the league, cerulean above where faster), with the phase totals under it.
 - Tab bar stays at the top while scrolling, matching navy footer, favicon, and a preview image
   when the link is shared.
+- A one-line takeaway at the top of every tab, worked out from the current season, slider and
+  filter settings.
+- Scatter charts place player names so they don't overlap (a name with no free spot moves to the
+  hover box; CSK names always stay), and chart titles and legends share one row.
 - GitHub Pages version.
 
 `q.run()` fills in `season="2024-26"` and `phase="All"` when they are not passed, so older code that

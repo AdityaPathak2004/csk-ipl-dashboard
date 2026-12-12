@@ -28,17 +28,20 @@ SERIF = '"Source Serif 4", Georgia, "Times New Roman", serif'
 TEMPLATE = go.layout.Template(
     layout=dict(
         font=dict(family=FONT, size=13, color=INK),
-        title=dict(font=dict(family=FONT, size=15, color=NAVY, weight=600), x=0, xanchor="left", xref="paper",
-                   y=0.985, yanchor="top", yref="container"),
+        title=dict(font=dict(family=FONT, size=15, color=NAVY, weight=600), x=0, xanchor="left",
+                   xref="container", pad=dict(l=14), y=0.985, yanchor="top", yref="container"),
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
         colorway=[NAVY, ORANGE, CERULEAN, YELLOW],
-        margin=dict(l=64, r=24, t=96, b=48),
+        margin=dict(l=64, r=24, t=76, b=48),
         xaxis=dict(showgrid=False, linecolor=AXIS, ticks="", zeroline=False, automargin=True,
                    title=dict(font=dict(size=12, color=INK_2)), tickfont=dict(color=INK_2)),
         yaxis=dict(gridcolor=HAIRLINE, gridwidth=1, zeroline=False, linecolor=AXIS, ticks="", automargin=True,
                    title=dict(font=dict(size=12, color=INK_2)), tickfont=dict(color=INK_2)),
-        legend=dict(orientation="h", x=0, xanchor="left", y=1.02, yanchor="bottom", title_text="",
+        # legend on the title row, right-hand side (a legend pinned to the figure's left edge makes
+        # plotly reserve a wide left margin)
+        legend=dict(orientation="h", x=1, xanchor="right", xref="paper", y=0.985, yanchor="top", yref="container",
+                    title_text="",
                     font=dict(size=12, color=INK_2), bgcolor="rgba(0,0,0,0)"),
         hoverlabel=dict(bgcolor="#FFFFFF", bordercolor=AXIS, font=dict(family=FONT, size=12, color=INK)),
         bargap=0.5,
@@ -89,5 +92,6 @@ def finish(fig, legend_below=False):
         if getattr(tr.marker, "color", None) == YELLOW:
             tr.marker.line = dict(color=YELLOW_EDGE, width=1) if tr.type == "bar" else dict(color=NAVY, width=1.5)
     if legend_below:
-        fig.update_layout(legend=dict(y=-0.12, yanchor="top"), margin=dict(t=72, b=72))
+        fig.update_layout(legend=dict(xref="paper", x=0, xanchor="left", yref="paper", y=-0.12, yanchor="top"),
+                          margin=dict(b=72))
     return fig
