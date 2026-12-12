@@ -7,6 +7,7 @@
 #  - query results go into data.json, and static_site/app.js redraws the slider/filter charts
 #    and tables in the browser with the same rules as app.py
 
+import hashlib
 import html as h
 import json
 import math
@@ -196,11 +197,11 @@ PAGE = """<!DOCTYPE html>
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{url}og.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css">
-<script src="plotly.min.js" defer></script>
-<script src="app.js" defer></script>
+<link rel="stylesheet" href="style.css?v={version}">
+<script src="plotly.min.js?v={plotly_version}" defer></script>
+<script src="app.js?v={version}" defer></script>
 </head>
-<body class="static">
+<body class="static" data-version="{version}">
 {body}
 </body>
 </html>
@@ -211,14 +212,23 @@ def main():
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
+    data_json = json.dumps(build_data(), separators=(",", ":"), allow_nan=False)
+    plotly_js = po.get_plotlyjs()                                           # same Plotly as the Dash app
+    app_js = Path(__file__).with_name("app.js").read_text(encoding="utf-8")
+    style = (ROOT / "assets" / "style.css").read_text(encoding="utf-8")
+    # browsers cache GitHub Pages files for ~10 minutes; a fingerprint of the content in every link
+    # makes them fetch the new files as soon as a build changes anything
+    version = hashlib.sha1((data_json + app_js + style).encode()).hexdigest()[:10]
+    plotly_version = hashlib.sha1(plotly_js.encode()).hexdigest()[:10]
     page = (PAGE.replace("{description}", esc(DESCRIPTION)).replace("{url}", SITE_URL)
+            .replace("{version}", version).replace("{plotly_version}", plotly_version)
             .replace("{body}", render(A.app.layout)))
     (OUT / "index.html").write_text(page, encoding="utf-8")
-    (OUT / "data.json").write_text(json.dumps(build_data(), separators=(",", ":"), allow_nan=False), encoding="utf-8")
-    (OUT / "plotly.min.js").write_text(po.get_plotlyjs(), encoding="utf-8")   # same Plotly as the Dash app
-    shutil.copy(ROOT / "assets" / "style.css", OUT / "style.css")
+    (OUT / "data.json").write_text(data_json, encoding="utf-8")
+    (OUT / "plotly.min.js").write_text(plotly_js, encoding="utf-8")
+    (OUT / "style.css").write_text(style, encoding="utf-8")
     shutil.copytree(ROOT / "assets" / "fonts", OUT / "fonts")
-    shutil.copy(Path(__file__).with_name("app.js"), OUT / "app.js")
+    (OUT / "app.js").write_text(app_js, encoding="utf-8")
     shutil.copy(ROOT / "assets" / "favicon.ico", OUT / "favicon.ico")
     shutil.copy(ROOT / "docs" / "screenshot.png", OUT / "og.png")   # picture shown when the link is shared
     (OUT / ".nojekyll").write_text("")

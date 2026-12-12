@@ -10,7 +10,7 @@
   const $ = (id) => document.getElementById(id);
   let D;
   try {
-    D = await (await fetch("data.json")).json();
+    D = await (await fetch(`data.json?v=${document.body.dataset.version || ""}`)).json();
   } catch (err) {
     document.querySelector(".masthead").insertAdjacentHTML("beforeend",
       '<p class="finding">The data file did not load. Refresh the page to try again.</p>');
