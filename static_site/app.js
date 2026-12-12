@@ -278,8 +278,14 @@
     renderers[tid]();
     if (location.hash.slice(1) !== tid) history.replaceState(null, "", `#${tid}`);
   }
+  // switching tabs while scrolled down: bring the top of the new tab into view under the tab bar
+  const tabbar = document.querySelector(".tabbar");
+  const toTabTop = () => {
+    const y = tabbar.parentElement.getBoundingClientRect().top + window.scrollY;
+    if (window.scrollY > y) window.scrollTo({ top: y });
+  };
   tabs.forEach((b, i) => {
-    b.addEventListener("click", () => show(b.dataset.tab));
+    b.addEventListener("click", () => { show(b.dataset.tab); toTabTop(); });
     b.addEventListener("keydown", (e) => {
       const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (step) { e.preventDefault(); show(tabs[(i + step + tabs.length) % tabs.length].dataset.tab, true); }

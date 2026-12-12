@@ -10,6 +10,7 @@
 import html as h
 import json
 import math
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -25,6 +26,9 @@ import queries as q                  # noqa: E402
 import theme as T                    # noqa: E402
 
 OUT = ROOT / "_site"
+SITE_URL = "https://adityapathak2004.github.io/csk-ipl-dashboard/"
+DESCRIPTION = ("IPL 2024-2026 ball by ball: where Chennai Super Kings fall behind the rest of the league, "
+               "and which players could close the gap at the auction.")
 TAB_IDS = ["q1", "q1b", "q2", "q3", "q4", "q5"]
 
 
@@ -106,14 +110,25 @@ def esc(x):
     return h.escape(str(x), quote=True)
 
 
+def css(style):
+    """React-style dict -> CSS text: {"backgroundColor": "red"} -> "background-color:red" """
+    return ";".join(re.sub(r"[A-Z]", lambda m: "-" + m.group(0).lower(), k) + f":{v}" for k, v in style.items())
+
+
 def attrs(c, extra_class=""):
+    """every HTML attribute the Dash component sets: id, class, style, title, role, aria-*, data-*"""
+    props = c.to_plotly_json()["props"]
     out = []
-    cid = getattr(c, "id", None)
-    if cid:
-        out.append(f'id="{esc(cid)}"')
-    cls = " ".join(x for x in [getattr(c, "className", None), extra_class] if x)
+    if props.get("id"):
+        out.append(f'id="{esc(props["id"])}"')
+    cls = " ".join(x for x in [props.get("className"), extra_class] if x)
     if cls:
         out.append(f'class="{esc(cls)}"')
+    if props.get("style"):
+        out.append(f'style="{esc(css(props["style"]))}"')
+    for key, value in props.items():
+        if key in ("title", "role") or key.startswith(("aria-", "data-")):
+            out.append(f'{key}="{esc(value)}"')
     return (" " + " ".join(out)) if out else ""
 
 
@@ -172,7 +187,14 @@ PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1D418C">
 <title>Where is CSK losing ground? CSK auction report</title>
-<meta name="description" content="IPL 2024-2026 ball-by-ball analysis of where Chennai Super Kings fall behind the league, for the auction.">
+<meta name="description" content="{description}">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Where is CSK losing ground?">
+<meta property="og:description" content="{description}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{url}og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 <script src="plotly.min.js" defer></script>
 <script src="app.js" defer></script>
@@ -188,12 +210,16 @@ def main():
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
-    (OUT / "index.html").write_text(PAGE.replace("{body}", render(A.app.layout)), encoding="utf-8")
+    page = (PAGE.replace("{description}", esc(DESCRIPTION)).replace("{url}", SITE_URL)
+            .replace("{body}", render(A.app.layout)))
+    (OUT / "index.html").write_text(page, encoding="utf-8")
     (OUT / "data.json").write_text(json.dumps(build_data(), separators=(",", ":"), allow_nan=False), encoding="utf-8")
     (OUT / "plotly.min.js").write_text(po.get_plotlyjs(), encoding="utf-8")   # same Plotly as the Dash app
     shutil.copy(ROOT / "assets" / "style.css", OUT / "style.css")
     shutil.copytree(ROOT / "assets" / "fonts", OUT / "fonts")
     shutil.copy(Path(__file__).with_name("app.js"), OUT / "app.js")
+    shutil.copy(ROOT / "assets" / "favicon.ico", OUT / "favicon.ico")
+    shutil.copy(ROOT / "docs" / "screenshot.png", OUT / "og.png")   # picture shown when the link is shared
     (OUT / ".nojekyll").write_text("")
     for f in sorted(OUT.iterdir()):
         size = f.stat().st_size if f.is_file() else sum(x.stat().st_size for x in f.iterdir())

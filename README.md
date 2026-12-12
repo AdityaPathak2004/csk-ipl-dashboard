@@ -91,6 +91,10 @@ New
   numbers, orange where CSK trail the league, cerulean where they lead), a summary of the findings
   at the top (worked out from the data), bundled fonts, colour pairs checked for colour blindness,
   and the ground chart redrawn as dots so the axis doesn't have to start at zero.
+- Header picture: CSK's batting gap in each of the 20 overs (orange below the line where CSK
+  scored slower than the league, cerulean above where faster), with the phase totals under it.
+- Tab bar stays at the top while scrolling, matching navy footer, favicon, and a preview image
+  when the link is shared.
 - GitHub Pages version.
 
 `q.run()` fills in `season="2024-26"` and `phase="All"` when they are not passed, so older code that

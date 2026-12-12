@@ -28,7 +28,7 @@ SERIF = '"Source Serif 4", Georgia, "Times New Roman", serif'
 TEMPLATE = go.layout.Template(
     layout=dict(
         font=dict(family=FONT, size=13, color=INK),
-        title=dict(font=dict(family=FONT, size=15, color=NAVY), x=0, xanchor="left", xref="paper",
+        title=dict(font=dict(family=FONT, size=15, color=NAVY, weight=600), x=0, xanchor="left", xref="paper",
                    y=0.985, yanchor="top", yref="container"),
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",

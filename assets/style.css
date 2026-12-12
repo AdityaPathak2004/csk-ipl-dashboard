@@ -61,9 +61,13 @@ body {
   border-bottom: 6px solid var(--yellow);
 }
 .masthead-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
   max-width: var(--width);
   margin: 0 auto;
-  padding: 40px 32px 34px;
+  padding: 44px 32px 38px;
 }
 .masthead .kicker {
   margin: 0 0 12px;
@@ -95,6 +99,77 @@ body {
   color: var(--on-navy-2);
 }
 
+/* ---------- the innings strip: CSK's batting gap in each of the 20 overs ---------- */
+.innings {
+  margin: 0;
+  padding: 18px 20px 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+}
+.innings-title { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
+.innings-name { font-size: 15px; font-weight: 600; color: #FFFFFF; }
+.innings-sub { font-size: 13px; color: var(--on-navy-2); }
+.innings-bars, .innings-overs, .innings-phases {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  column-gap: 4px;
+}
+.innings-bars {
+  position: relative;
+  height: 120px;                 /* app.py's innings_strip sizes the bars for this height */
+}
+.innings-bars::after {           /* the league line: zero gap. --up is set by app.py */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--up, 50%);
+  border-top: 1px solid rgba(255, 255, 255, 0.55);
+}
+.over { display: grid; grid-template-rows: var(--up, 1fr) 1fr; height: 100%; cursor: default; }
+.over .half { display: flex; }
+.over .up { align-items: flex-end; }
+.over .down { align-items: flex-start; }
+.over .bar { width: 100%; }
+.over.behind .bar { background: var(--orange); border-radius: 0 0 3px 3px; }
+.over.ahead .bar { background: var(--cerulean); border-radius: 3px 3px 0 0; }
+.over:hover .bar { filter: brightness(1.15); }
+.innings-overs { margin-top: 6px; }
+.innings-overs span {
+  text-align: center;
+  font-size: 10.5px;
+  color: var(--on-navy-2);
+  font-variant-numeric: tabular-nums;
+}
+.innings-phases { margin-top: 8px; }
+.phase {
+  display: flex;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 2px solid rgba(255, 255, 255, 0.35);
+  font-size: 12px;
+  color: var(--on-navy);
+}
+.phase span:last-child { font-weight: 600; color: #FFFFFF; font-variant-numeric: tabular-nums; }
+.phase.pp { grid-column: 1 / span 6; }
+.phase.mid { grid-column: 7 / span 9; }
+.phase.death { grid-column: 16 / span 5; }
+.innings-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--on-navy);
+}
+.innings-key > span { display: inline-flex; align-items: center; gap: 6px; }
+.innings-key .innings-note { flex-basis: 100%; color: var(--on-navy-2); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.swatch.behind { background: var(--orange); }
+.swatch.ahead { background: var(--cerulean); }
+@media (hover: none) { .hover-hint { display: none; } }
+
 /* ---------- the content column ---------- */
 .page {
   display: block;
@@ -104,7 +179,12 @@ body {
 }
 
 /* ---------- tabs (Dash) ---------- */
+.csk-tabs.tab-parent { overflow: visible !important; }   /* Dash sets hidden, which stops the tab bar sticking */
 .csk-tabs .tab-container {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: #FFFFFF;
   border-bottom: 1px solid var(--hairline);
   gap: 4px;
 }
@@ -197,23 +277,32 @@ body {
 
 /* ---------- footer ---------- */
 .footer {
-  margin-top: 40px;
-  border-top: 1px solid var(--hairline);
-  color: var(--ink-2);
+  margin-top: 48px;
+  background: var(--navy);
+  border-top: 4px solid var(--yellow);
+  color: var(--on-navy-2);
   font-size: 13px;
 }
+.footer p:last-child { color: var(--on-navy); }
 .footer-inner {
   max-width: var(--width);
   margin: 0 auto;
-  padding: 18px 32px 36px;
+  padding: 22px 32px 30px;
 }
 .footer p { max-width: 90ch; margin: 0 0 6px; }
 
 a { color: var(--navy); }
 a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--cerulean); outline-offset: 2px; }
 
+@media (max-width: 980px) {
+  .masthead-inner { grid-template-columns: 1fr; gap: 28px; }
+}
 @media (max-width: 720px) {
   .masthead-inner { padding: 28px 16px 24px; }
+  .innings { padding: 14px 12px; }
+  .innings-bars, .innings-overs, .innings-phases { column-gap: 2px; }
+  .innings-overs span { font-size: 9px; }
+  .phase { flex-direction: column; gap: 0; font-size: 11px; }
   .masthead h1 { font-size: 32px; }
   .masthead .standfirst { font-size: 16px; }
   .page { padding: 0 16px 24px; }
@@ -224,8 +313,12 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 
 /* ---------- GitHub Pages version (static_site/): its own tab bar, controls and tables ---------- */
 .tabbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   display: flex;
   gap: 4px;
+  background: #FFFFFF;
   border-bottom: 1px solid var(--hairline);
   overflow-x: auto;
   scrollbar-width: none;
@@ -248,6 +341,12 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .tabbar button:focus-visible { outline: 2px solid var(--cerulean); outline-offset: -2px; }
 
 .static .graph { min-height: 400px; }
+.static .graph:empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.static .graph:empty::before { content: "Loading chart\2026"; font-size: 13px; color: var(--ink-2); }
 .static select {
   appearance: none;
   min-width: 150px;
@@ -314,7 +413,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .data-table td { padding: 8px 12px; border-bottom: 1px solid var(--hairline); }
 .data-table th.num button, .data-table td.num { text-align: right; }
 .data-table .sort { margin-left: 4px; font-size: 9px; color: var(--ink-2); }
-.data-table tr.csk td { background: var(--yellow-wash); }
+.data-table tbody tr:hover td { background: #F6F8FC; }
+.data-table tr.csk td, .data-table tbody tr.csk:hover td { background: var(--yellow-wash); }
 .data-table tr.muted td { color: #A9B2C3; }
 .data-table td.neg { color: var(--orange-text); font-weight: 600; }
 .data-table td.empty { padding: 18px 12px; color: var(--ink-2); }

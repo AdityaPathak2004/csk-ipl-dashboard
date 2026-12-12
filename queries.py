@@ -84,6 +84,19 @@ WHERE c.side = 'csk'
 ORDER BY c.season, c.phase_id
 """
 
+# Q1 (header strip). CSK's batting over by over: run rate vs the rest of the league, 2024-26
+Q1_OVER_GAPS = """
+WITH csk AS (SELECT team_id FROM teams WHERE short_name = 'CSK')
+SELECT over_no, phase_name,
+       ROUND(SUM(CASE WHEN batting_team_id = (SELECT team_id FROM csk) THEN total_runs END) * 6.0
+             / SUM(CASE WHEN batting_team_id = (SELECT team_id FROM csk) THEN legal END), 2) AS csk_rr,
+       ROUND(SUM(CASE WHEN batting_team_id <> (SELECT team_id FROM csk) THEN total_runs END) * 6.0
+             / SUM(CASE WHEN batting_team_id <> (SELECT team_id FROM csk) THEN legal END), 2) AS league_rr
+FROM v_balls
+GROUP BY over_no
+ORDER BY over_no
+"""
+
 # ------------------------------------------------------------------------------------------
 # Q1b. middle overs (7-15) - CSK vs the rest of the league, split by pace and spin
 Q1B_MIDDLE_BY_TYPE = f"""

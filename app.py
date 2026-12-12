@@ -200,6 +200,60 @@ def headline_summary():
     return bat + spin + bowl
 
 
+def innings_strip():
+    """the header picture: CSK's batting gap in every over of an innings, 2024-26.
+    Orange bars hang below the line where CSK scored slower than the rest of the league,
+    cerulean bars rise above it where they scored faster. Plain HTML, so it needs no chart library."""
+    overs = q.run(q.Q1_OVER_GAPS)
+    overs["gap"] = (overs.csk_rr - overs.league_rr).round(2)
+    gaps = q.run(q.Q1_PHASE_GAPS)
+    phase_gap = gaps[gaps.season == q.ALL_SEASONS].set_index("phase_name").bat_gap
+    # one scale for bars going up and down; the zero line sits where the tallest bars on each side fit
+    box = 120                                             # px, matches .innings-bars in style.css
+    up_max = max(0.25, overs.gap.clip(lower=0).max())
+    down_max = max(0.25, -overs.gap.clip(upper=0).min())
+    px_per_run = (box - 8) / (up_max + down_max)
+    up_px = round(up_max * px_per_run) + 4
+    behind = int((overs.gap < 0).sum())
+    worst = overs.loc[overs.gap.idxmin()]
+
+    def minus(x):
+        return f"{x:+.2f}".replace("-", "\u2212")
+
+    bars = []
+    for o in overs.itertuples():
+        bar = html.Div(className="bar", style={"height": f"{max(3, round(abs(o.gap) * px_per_run))}px"})
+        bars.append(html.Div(
+            className="over " + ("behind" if o.gap < 0 else "ahead"),
+            title=f"Over {o.over_no}: CSK {o.csk_rr:.2f} runs per over, rest of the league {o.league_rr:.2f} "
+                  f"({minus(o.gap)})",
+            children=[html.Div(className="half up", children=bar if o.gap >= 0 else None),
+                      html.Div(className="half down", children=bar if o.gap < 0 else None)]))
+    return html.Figure(
+        className="innings", role="img",
+        **{"aria-label": f"CSK scored more slowly than the rest of the league in {behind} of the 20 overs in "
+                         f"2024-26; the biggest gap is over {worst.over_no} ({minus(worst.gap)} runs)."},
+        children=[
+            html.Figcaption(className="innings-title", children=[
+                html.Span("CSK batting, over by over", className="innings-name"),
+                html.Span(f"Behind the league in {behind} of 20 overs, 2024–26", className="innings-sub"),
+            ]),
+            html.Div(className="innings-bars", style={"--up": f"{up_px}px"}, children=bars),
+            html.Div(className="innings-overs",
+                     children=[html.Span(str(o)) for o in overs.over_no]),
+            html.Div(className="innings-phases", children=[
+                html.Div(className=f"phase {cls}", children=[html.Span(name), html.Span(minus(phase_gap[name]))])
+                for name, cls in [("Powerplay", "pp"), ("Middle", "mid"), ("Death", "death")]]),
+            html.Div(className="innings-key", children=[
+                html.Span([html.I(className="swatch behind"), "Slower than the league"]),
+                html.Span([html.I(className="swatch ahead"), "Faster"]),
+                html.Span(className="innings-note", children=[
+                    "Runs per over, CSK minus the rest of the league.",
+                    html.Span(" Hover an over for its numbers.", className="hover-hint")]),
+            ]),
+        ])
+
+
 # ------------------------------------------------------------------ layout
 def section(*children):
     return html.Div(className="section", children=list(children))
@@ -207,11 +261,14 @@ def section(*children):
 
 app.layout = html.Div(className="app", children=[
     html.Header(className="masthead", children=html.Div(className="masthead-inner", children=[
-        html.P("Chennai Super Kings auction report", className="kicker"),
-        html.H1("Where is CSK losing ground?"),
-        html.P(headline_summary(), className="standfirst"),
-        html.P("IPL 2024 to 2026, every ball bowled. Powerplay is overs 1–6, middle overs 7–15, "
-               "death overs 16–20.", className="scope"),
+        html.Div(className="masthead-text", children=[
+            html.P("Chennai Super Kings auction report", className="kicker"),
+            html.H1("Where is CSK losing ground?"),
+            html.P(headline_summary(), className="standfirst"),
+            html.P("IPL 2024 to 2026, every ball bowled. Powerplay is overs 1–6, middle overs 7–15, "
+                   "death overs 16–20.", className="scope"),
+        ]),
+        innings_strip(),
     ])),
 
     html.Main(className="page", children=dcc.Tabs(className="csk-tabs", parent_className="csk-tabs",
