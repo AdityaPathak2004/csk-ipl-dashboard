@@ -99,6 +99,8 @@ New
   filter settings.
 - Scatter charts place player names so they don't overlap (a name with no free spot moves to the
   hover box; CSK names always stay), and chart titles and legends share one row.
+- Numbered tab badges, key numbers in bold in the summary, a two-column footer with a link to this
+  repository, and a short grow-in for the header strip (skipped if the device asks for less motion).
 - GitHub Pages version.
 
 `q.run()` fills in `season="2024-26"` and `phase="All"` when they are not passed, so older code that

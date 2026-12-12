@@ -92,7 +92,8 @@
         const rowClass = [r.team === "CSK" ? "csk" : "", opts.rowClass ? opts.rowClass(r) : ""].join(" ").trim();
         out += `<tr${rowClass ? ` class="${rowClass}"` : ""}>`;
         for (const c of cols) {
-          const cls = [c.numeric ? "num" : "", opts.cellClass ? opts.cellClass(r, c.id) : ""].join(" ").trim();
+          const cls = [c.numeric ? "num" : "", c.id === "team" && r.team === "CSK" ? "strong" : "",
+                       opts.cellClass ? opts.cellClass(r, c.id) : ""].join(" ").trim();
           out += `<td${cls ? ` class="${cls}"` : ""}>${esc(fmt(r[c.id], c))}</td>`;
         }
         out += "</tr>";
@@ -119,11 +120,21 @@
   }
 
   // ---------------------------------------------------------------- charts
-  const plot = (id, fig) => Plotly.react($(id), fig.data, fig.layout, D.config);
+  // on a phone the title and the legend don't fit on one row, so the legend gets its own line
+  const narrow = () => window.innerWidth < 640;
+  function plot(id, fig) {
+    let layout = fig.layout;
+    if (narrow() && layout.showlegend !== false) {
+      layout = { ...layout,
+                 legend: { ...(layout.legend || {}), x: 0, xanchor: "left", xref: "paper", y: 1.02, yanchor: "bottom", yref: "paper" },
+                 margin: { ...(layout.margin || {}), t: 104 } };
+    }
+    return Plotly.react($(id), fig.data, layout, D.config);
+  }
   // brand yellow is pale on white, so CSK's dots get a navy ring (same as theme.finish in Python)
   const ring = (color) => (color === C.csk ? { color: C.navy, width: 1.5 } : { color: "#FFFFFF", width: 1.5 });
   // on a phone the name labels crowd the plot and stretch the axes; names stay in the hover box
-  const nameMode = () => (window.innerWidth < 640 ? "markers" : "markers+text");
+  const nameMode = () => (narrow() ? "markers" : "markers+text");
 
   // pandas' default rank (ties share the average rank)
   function averageRank(values, v, descending) {
@@ -345,6 +356,8 @@
       b.setAttribute("aria-selected", on ? "true" : "false");
       b.tabIndex = on ? 0 : -1;
       if (on && focus) b.focus();
+      // keep the selected tab visible when the tab bar scrolls sideways (phones)
+      if (on) b.parentElement.scrollTo({ left: b.offsetLeft - 24, behavior: "smooth" });
     });
     document.querySelectorAll('[role="tabpanel"]').forEach((p) => { p.hidden = p.id !== `panel-${tid}`; });
     renderers[tid]();

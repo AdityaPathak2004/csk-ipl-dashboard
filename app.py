@@ -74,7 +74,10 @@ def table(df, page_size=10, extra_styles=None):
         style_header={"backgroundColor": "#EEF2F9", "fontWeight": 600, "color": T.NAVY,
                       "border": "none", "borderBottom": f"1px solid {T.AXIS}"},
         style_header_conditional=right,
-        style_data_conditional=[{"if": {"filter_query": '{team} = "CSK"'}, "backgroundColor": "#FFF6CC"}]
+        style_data_conditional=[{"if": {"filter_query": '{team} = "CSK"'}, "backgroundColor": "#FFF6CC"},
+                                {"if": {"filter_query": '{team} = "CSK"', "column_id": df.columns[0]},
+                                 "boxShadow": f"inset 4px 0 0 {T.YELLOW}"},
+                                {"if": {"filter_query": '{team} = "CSK"', "column_id": "team"}, "fontWeight": 600}]
                                + (extra_styles or []),
     ))
 
@@ -339,7 +342,8 @@ def q5_finding(ch, vs):
 
 
 def headline_summary():
-    """the answer to the page title, worked out from the data (so it stays right if the data changes)"""
+    """the answer to the page title, worked out from the data (so it stays right if the data changes).
+    Returns text with the key numbers in bold."""
     g = q.run(q.Q1_PHASE_GAPS)
     g = g[g.season == q.ALL_SEASONS]
     worst = g.loc[g.bat_gap.idxmin()]
@@ -347,12 +351,14 @@ def headline_summary():
     ahead = int((g.bowl_gap > 0).sum())
     m = q.run(q.Q1B_MIDDLE_BY_TYPE).set_index(["batters", "bowler_type"]).strike_rate
     phases = "all three batting phases" if behind == 3 else f"{behind} of 3 batting phases"
-    bat = (f"Across 2024–26 CSK scored more slowly than the rest of the league in {phases}, and the gap "
-           f"is widest in {PHASE_WORDS[worst.phase_name]} ({abs(worst.bat_gap):.2f} runs an over behind). ")
-    spin = (f"Spin is the problem there: in overs 7–15 CSK scored {m['CSK', 'spin']:.0f} runs per 100 balls "
-            f"against spin, the rest of the league {m['Rest of league', 'spin']:.0f}. ")
-    bowl = (f"With the ball CSK were ahead of the league in {'every phase' if ahead == 3 else f'{ahead} of 3 phases'}.")
-    return bat + spin + bowl
+    return [
+        f"Across 2024–26 CSK scored more slowly than the rest of the league in {phases}, and the gap is "
+        f"widest in {PHASE_WORDS[worst.phase_name]} (", html.Strong(f"{abs(worst.bat_gap):.2f} runs an over"),
+        " behind). Spin is the problem there: in overs 7–15 CSK scored ",
+        html.Strong(f"{m['CSK', 'spin']:.0f}"), " runs per 100 balls against spin, the rest of the league ",
+        html.Strong(f"{m['Rest of league', 'spin']:.0f}"), ". With the ball CSK were ahead of the league in ",
+        html.Strong("every phase" if ahead == 3 else f"{ahead} of 3 phases"), ".",
+    ]
 
 
 def innings_strip():
@@ -379,7 +385,7 @@ def innings_strip():
     for o in overs.itertuples():
         bar = html.Div(className="bar", style={"height": f"{max(3, round(abs(o.gap) * px_per_run))}px"})
         bars.append(html.Div(
-            className="over " + ("behind" if o.gap < 0 else "ahead"),
+            className="over " + ("behind" if o.gap < 0 else "ahead"), style={"--i": o.over_no},
             title=f"Over {o.over_no}: CSK {o.csk_rr:.2f} runs per over, rest of the league {o.league_rr:.2f} "
                   f"({minus(o.gap)})",
             children=[html.Div(className="half up", children=bar if o.gap >= 0 else None),
@@ -429,7 +435,7 @@ app.layout = html.Div(className="app", children=[
     html.Main(className="page", children=dcc.Tabs(className="csk-tabs", parent_className="csk-tabs",
              colors={"border": T.HAIRLINE, "primary": T.YELLOW, "background": "#FFFFFF"}, children=[
         # ---------------- Q1
-        dcc.Tab(label="1. Phase gaps", className="tab", selected_className="tab--selected", children=section(
+        dcc.Tab(label="Phase gaps", className="tab", selected_className="tab--selected", children=section(
             html.H2("In which phase does CSK fall furthest behind the rest of the league?"),
             lede("Each bar is CSK minus the rest of the league (every ball the other 9 teams faced or bowled, "
                  "added together), in runs per over. Above zero CSK did better than the league: "
@@ -443,7 +449,7 @@ app.layout = html.Div(className="app", children=[
         )),
 
         # ---------------- Q1b (follow-up to Q1: the middle overs)
-        dcc.Tab(label="1b. Middle overs vs spin", className="tab", selected_className="tab--selected",
+        dcc.Tab(label="Middle overs vs spin", className="tab", selected_className="tab--selected",
                 children=section(
             html.H2("Middle overs: is it pace or spin that slows CSK down?"),
             lede("Tab 1 shows overs 7–15 are CSK's weakest batting phase. This tab splits those overs by the "
@@ -468,7 +474,7 @@ app.layout = html.Div(className="app", children=[
         )),
 
         # ---------------- Q2
-        dcc.Tab(label="2. Death finishers", className="tab", selected_className="tab--selected", children=section(
+        dcc.Tab(label="Death finishers", className="tab", selected_className="tab--selected", children=section(
             html.H2("Who scores fastest at the death without getting out a lot?"),
             lede("Each dot is a batter in overs 16–20. Top right is what we want: a high strike rate and many "
                  "balls between dismissals. The dashed lines are the league averages for that season."),
@@ -483,7 +489,7 @@ app.layout = html.Div(className="app", children=[
         )),
 
         # ---------------- Q3
-        dcc.Tab(label="3. Powerplay bowlers", className="tab", selected_className="tab--selected", children=section(
+        dcc.Tab(label="Powerplay bowlers", className="tab", selected_className="tab--selected", children=section(
             html.H2("Which new-ball bowlers keep it tight and still take wickets?"),
             lede("Powerplay only (overs 1–6). Overall rank is the average of the economy, dot-ball and "
                  "wickets-per-4-overs ranks among the bowlers shown (lower is better). Bubble size is wickets."),
@@ -499,7 +505,7 @@ app.layout = html.Div(className="app", children=[
         )),
 
         # ---------------- Q4
-        dcc.Tab(label="4. Dependence on stars", className="tab", selected_className="tab--selected",
+        dcc.Tab(label="Dependence on stars", className="tab", selected_className="tab--selected",
                 children=section(
             html.H2("How much does CSK lean on its top one or two players?"),
             lede("Share of the team's runs (or wickets) in each phase that came from its top 2 players that "
@@ -522,7 +528,7 @@ app.layout = html.Div(className="app", children=[
         )),
 
         # ---------------- Q5
-        dcc.Tab(label="5. Chepauk and spin", className="tab", selected_className="tab--selected",
+        dcc.Tab(label="Chepauk and spin", className="tab", selected_className="tab--selected",
                 children=section(
             html.H2("How do CSK batters handle pace and spin at Chepauk?"),
             lede("Chepauk (MA Chidambaram Stadium, Chennai) is CSK's home ground. All figures are 2024–26."),
@@ -542,10 +548,17 @@ app.layout = html.Div(className="app", children=[
     ])),
 
     html.Footer(className="footer", children=html.Div(className="footer-inner", children=[
-        html.P("Data: Cricsheet ball-by-ball records, and CricketData.org for matches, squads and player "
-               "styles. Team is the last team a player played for in 2024–26. Outs count every dismissal "
-               "except retired hurt."),
-        html.P("EAS 503 project, University at Buffalo."),
+        html.Div(className="footer-col", children=[
+            html.P("About the data", className="footer-head"),
+            html.P("Cricsheet ball-by-ball records, and CricketData.org for matches, squads and player styles. "
+                   "Team is the last team a player played for in 2024–26. Outs count every dismissal except "
+                   "retired hurt."),
+        ]),
+        html.Div(className="footer-col", children=[
+            html.P("About this report", className="footer-head"),
+            html.P("Built with Python, SQLite, Dash and Plotly for EAS 503 at the University at Buffalo."),
+            html.P(html.A("Source code on GitHub", href="https://github.com/AdityaPathak2004/csk-ipl-dashboard")),
+        ]),
     ])),
 ])
 

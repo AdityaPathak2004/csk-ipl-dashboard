@@ -128,7 +128,7 @@ def attrs(c, extra_class=""):
     if props.get("style"):
         out.append(f'style="{esc(css(props["style"]))}"')
     for key, value in props.items():
-        if key in ("title", "role") or key.startswith(("aria-", "data-")):
+        if key in ("title", "role", "href", "target", "rel") or key.startswith(("aria-", "data-")):
             out.append(f'{key}="{esc(value)}"')
     return (" " + " ".join(out)) if out else ""
 
