@@ -1,0 +1,532 @@
+# Step 5 - Dash app for the CSK report
+# run:  python app.py   then open http://127.0.0.1:8051
+
+import functools
+import math
+import threading
+
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+from dash import Dash, dcc, html, dash_table, Input, Output
+from dash.dash_table.Format import Format, Scheme
+
+import queries as q
+import theme as T
+
+SEASONS = ["2024", "2025", "2026", "2024-26"]
+PHASES = ["Powerplay", "Middle", "Death"]
+
+# default "minimum balls" for each tab's slider: (all 3 seasons, a single season).
+# one season has about a third of the balls, so the bar drops to keep ~40-60 players in the list.
+MIN_DEFAULTS = {
+    "q1b": (q.MIN_BALLS_BAT, 30),    # balls faced vs spin in overs 7-15
+    "q2": (q.MIN_BALLS_BAT, 25),     # balls faced in the death
+    "q3": (q.MIN_BALLS_BOWL, 48),    # legal balls bowled in the powerplay
+    "q5": (q.MIN_BALLS_BAT, 30),     # balls faced vs pace / spin
+}
+CSK_MIN_BALLS = 12      # CSK batters table on tab 1b: at least 2 overs faced
+SMALL_SAMPLE = 5        # with/without table: fewer games than this is too few to judge
+
+app = Dash(__name__, title="CSK auction report")
+server = app.server
+
+# Plotly Express isn't thread-safe, and Dash runs all the callbacks at the same time when the
+# page loads. That crashed the death-overs chart now and then (blank chart + error 500), so the
+# figure-building callbacks take turns. Each one takes well under half a second.
+_figure_lock = threading.Lock()
+
+
+def one_at_a_time(func):
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        with _figure_lock:
+            return func(*args, **kwargs)
+    return wrapper
+
+
+# ------------------------------------------------------------------ small building blocks
+def column_spec(df, col, numeric):
+    """table column: nice heading, numbers right-aligned with a fixed number of decimals"""
+    spec = {"name": T.column_label(col), "id": col, "type": "numeric" if col in numeric else "text"}
+    if col in numeric:
+        s = df[col].dropna().astype(float)
+        if len(s) and ((s - s.round(0)).abs() > 1e-9).any():
+            decimals = 2 if ((s - s.round(1)).abs() > 1e-9).any() else 1
+            spec["format"] = Format(precision=decimals, scheme=Scheme.fixed)
+    return spec
+
+
+def table(df, page_size=10, extra_styles=None):
+    numeric = set(df.select_dtypes("number").columns) - {"year"}
+    right = [{"if": {"column_id": c}, "textAlign": "right"} for c in numeric]
+    return html.Div(className="table-wrap", children=dash_table.DataTable(
+        data=df.to_dict("records"),
+        columns=[column_spec(df, c, numeric) for c in df.columns],
+        page_size=page_size,
+        sort_action="native",
+        style_as_list_view=True,
+        style_table={"overflowX": "auto"},
+        style_cell={"fontFamily": T.FONT, "fontSize": 13, "color": T.INK, "padding": "8px 12px",
+                    "textAlign": "left", "border": "none", "borderBottom": f"1px solid {T.HAIRLINE}",
+                    "whiteSpace": "normal", "height": "auto", "minWidth": "60px"},
+        style_cell_conditional=right,
+        style_header={"backgroundColor": "#F6F7F9", "fontWeight": 600, "color": T.INK,
+                      "border": "none", "borderBottom": f"1px solid {T.AXIS}"},
+        style_header_conditional=right,
+        style_data_conditional=[{"if": {"filter_query": '{team} = "CSK"'}, "backgroundColor": "#FFF6D9"}]
+                               + (extra_styles or []),
+    ))
+
+
+def lede(text, **kw):
+    return html.P(text, className="lede", **kw)
+
+
+def graph(id_):
+    return html.Div(className="panel", children=dcc.Graph(id=id_, config=T.GRAPH_CONFIG))
+
+
+def control(label, component, grow=False):
+    return html.Div(className="control grow" if grow else "control",
+                    children=[html.Span(label, className="control-label"), component])
+
+
+def season_picker(id_):
+    return control("Season", dcc.Dropdown(SEASONS, q.ALL_SEASONS, id=id_, clearable=False,
+                                          style={"width": "150px"}))
+
+
+def min_slider(key, label, lo, hi, step, marks):
+    return control(label, dcc.Slider(lo, hi, step, value=MIN_DEFAULTS[key][0],
+                                     marks={m: str(m) for m in marks}, id=f"{key}-min"), grow=True)
+
+
+def only_good(id_, label="Only batters who get out less often than average"):
+    return control("Filter", dcc.Checklist([{"label": f" {label}", "value": "y"}], ["y"], id=id_))
+
+
+def league_lines(fig, x=None, y=None):
+    """dashed league-average reference lines, named at the end"""
+    style = dict(line_dash="dash", line_width=1.5, line_color=T.INK_2)
+    if y is not None:
+        fig.add_hline(y=y, annotation_text=f"League average {y:g}", annotation_position="top right",
+                      annotation_font=dict(size=11, color=T.INK_2), **style)
+    if x is not None:
+        fig.add_vline(x=x, annotation_text=f"League average {x:g}", annotation_position="bottom right",
+                      annotation_font=dict(size=11, color=T.INK_2), **style)
+
+
+def tidy_facets(fig):
+    """facet titles say '2024', not 'year=2024'"""
+    fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1], font=dict(size=13, color=T.INK)))
+
+
+def batter_scatter(df, y_label, title):
+    """balls per dismissal vs strike rate, CSK in gold, top 10 + CSK names written on."""
+    df = df.copy()
+    df["balls_per_out"] = df.balls_per_out.fillna(df.balls)   # never out -> use balls faced
+    df["who"] = df.team.where(df.team == "CSK", "Other teams")
+    # only write names for the top 10 + CSK players, otherwise it's unreadable (hover shows the rest)
+    df["label"] = df.batter.where((df.strike_rate.rank(ascending=False) <= 10) | (df.team == "CSK"), "")
+    fig = px.scatter(df, x="balls_per_out", y="strike_rate", color="who", hover_name="batter",
+                     hover_data={"team": True, "runs": True, "balls": True, "outs": True, "who": False,
+                                 "label": False},
+                     text="label", category_orders={"who": ["Other teams", "CSK"]},
+                     color_discrete_map={"CSK": T.GOLD, "Other teams": T.BLUE},
+                     labels={"balls_per_out": "Balls per dismissal", "strike_rate": y_label},
+                     title=title, height=560)
+    T.finish(fig)
+    fig.update_traces(textposition="top center", textfont=dict(size=10, color=T.INK_2), marker_size=10)
+    if len(df):
+        league_lines(fig, x=df.league_balls_per_out.iloc[0], y=df.league_sr.iloc[0])
+    return fig
+
+
+def win_range(wins, games, z=1.96):
+    """95% Wilson interval for a win % (works for small samples, unlike +/- 2 standard errors)."""
+    if not games:
+        return None
+    p = wins / games
+    d = 1 + z * z / games
+    centre = (p + z * z / (2 * games)) / d
+    half = z * math.sqrt(p * (1 - p) / games + z * z / (4 * games * games)) / d
+    return 100 * max(0.0, centre - half), 100 * min(1.0, centre + half)
+
+
+def fmt_range(r):
+    return "" if r is None else f"{r[0]:.0f}-{r[1]:.0f}%"
+
+
+def with_without_verdict(row):
+    if row.missed == 0:
+        return "never missed a game"
+    if row.missed < SMALL_SAMPLE:
+        return "too few games to judge"
+    w, wo = win_range(row.won_with, row.played), win_range(row.won_without, row.missed)
+    if w[0] > wo[1]:
+        return "clearly better WITH him"
+    if wo[0] > w[1]:
+        return "clearly better WITHOUT him"
+    return "no clear difference"
+
+
+def with_without_table():
+    ww = q.run(q.Q4_WITH_WITHOUT)
+    ww["range_with"] = [fmt_range(win_range(w, n)) for w, n in zip(ww.won_with, ww.played)]
+    ww["range_without"] = [fmt_range(win_range(w, n)) for w, n in zip(ww.won_without, ww.missed)]
+    ww["verdict"] = ww.apply(with_without_verdict, axis=1)
+    return ww[["player", "role", "played", "won_with", "win_pct_with", "range_with",
+               "missed", "won_without", "win_pct_without", "range_without", "verdict"]]
+
+
+PHASE_WORDS = {"Powerplay": "the powerplay", "Middle": "the middle overs", "Death": "the death overs"}
+
+
+def headline_summary():
+    """the answer to the page title, worked out from the data (so it stays right if the data changes)"""
+    g = q.run(q.Q1_PHASE_GAPS)
+    g = g[g.season == q.ALL_SEASONS]
+    worst = g.loc[g.bat_gap.idxmin()]
+    behind = int((g.bat_gap < 0).sum())
+    ahead = int((g.bowl_gap > 0).sum())
+    m = q.run(q.Q1B_MIDDLE_BY_TYPE).set_index(["batters", "bowler_type"]).strike_rate
+    phases = "all three batting phases" if behind == 3 else f"{behind} of 3 batting phases"
+    bat = (f"Across 2024–26 CSK scored more slowly than the rest of the league in {phases}, and the gap "
+           f"is widest in {PHASE_WORDS[worst.phase_name]} ({abs(worst.bat_gap):.2f} runs an over behind). ")
+    spin = (f"Spin is the problem there: in overs 7–15 CSK scored {m['CSK', 'spin']:.0f} runs per 100 balls "
+            f"against spin, the rest of the league {m['Rest of league', 'spin']:.0f}. ")
+    bowl = (f"With the ball CSK were ahead of the league in {'every phase' if ahead == 3 else f'{ahead} of 3 phases'}.")
+    return bat + spin + bowl
+
+
+# ------------------------------------------------------------------ layout
+def section(*children):
+    return html.Div(className="section", children=list(children))
+
+
+app.layout = html.Div(className="page", children=[
+    html.Header(className="masthead", children=[
+        html.H1("Where is CSK losing ground?"),
+        html.P(headline_summary(), className="standfirst"),
+        html.P("IPL 2024 to 2026, every ball bowled. Powerplay is overs 1–6, middle overs 7–15, "
+               "death overs 16–20.", className="scope"),
+    ]),
+
+    dcc.Tabs(className="csk-tabs", parent_className="csk-tabs",
+             colors={"border": T.HAIRLINE, "primary": T.GOLD, "background": "#FFFFFF"}, children=[
+        # ---------------- Q1
+        dcc.Tab(label="1. Phase gaps", className="tab", selected_className="tab--selected", children=section(
+            html.H2("In which phase does CSK fall furthest behind the rest of the league?"),
+            lede("Each bar is CSK minus the rest of the league (every ball the other 9 teams faced or bowled, "
+                 "added together), in runs per over. Above zero CSK did better than the league: "
+                 "faster scoring with the bat, fewer runs given away with the ball."),
+            html.Div(className="controls", children=[season_picker("q1-season")]),
+            graph("q1-bar"),
+            graph("q1-trend"),
+            html.H3("The numbers behind the chart"),
+            html.Div(id="q1-table"),
+        )),
+
+        # ---------------- Q1b (follow-up to Q1: the middle overs)
+        dcc.Tab(label="1b. Middle overs vs spin", className="tab", selected_className="tab--selected",
+                children=section(
+            html.H2("Middle overs: is it pace or spin that slows CSK down?"),
+            lede("Tab 1 shows overs 7–15 are CSK's weakest batting phase. This tab splits those overs by the "
+                 "type of bowler, then looks for batters around the league who score fast against spin there."),
+            html.Div(className="controls", children=[season_picker("q1b-season")]),
+            html.P(id="q1b-summary", className="finding"),
+            graph("q1b-bar"),
+            html.H3("Every CSK batter against spin in the middle overs"),
+            lede(f"CSK batters who faced at least {CSK_MIN_BALLS} balls of spin in overs 7–15 that season. "
+                 "SR vs league is their strike rate minus the rest of the league's (red: slower)."),
+            html.Div(id="q1b-csk"),
+            html.H3("Who could fix it? The league's best batters against spin in overs 7–15"),
+            lede("Top right is what CSK needs: fast scoring against spin without getting out often. "
+                 "CSK players are in gold."),
+            html.Div(className="controls", children=[
+                min_slider("q1b", "Minimum balls faced against spin in overs 7–15", 15, 200, 5,
+                           [15, 30, 60, 100, 150, 200]),
+                only_good("q1b-filter"),
+            ]),
+            graph("q1b-scatter"),
+            html.Div(id="q1b-table"),
+        )),
+
+        # ---------------- Q2
+        dcc.Tab(label="2. Death finishers", className="tab", selected_className="tab--selected", children=section(
+            html.H2("Who scores fastest at the death without getting out a lot?"),
+            lede("Each dot is a batter in overs 16–20. Top right is what we want: a high strike rate and many "
+                 "balls between dismissals. The dashed lines are the league averages for that season."),
+            html.Div(className="controls", children=[
+                season_picker("q2-season"),
+                min_slider("q2", "Minimum balls faced in the death", 10, 150, 5, [10, 25, 50, 75, 100, 125, 150]),
+                only_good("q2-filter"),
+            ]),
+            graph("q2-scatter"),
+            html.Div(id="q2-table"),
+        )),
+
+        # ---------------- Q3
+        dcc.Tab(label="3. Powerplay bowlers", className="tab", selected_className="tab--selected", children=section(
+            html.H2("Which new-ball bowlers keep it tight and still take wickets?"),
+            lede("Powerplay only (overs 1–6). Overall rank is the average of the economy, dot-ball and "
+                 "wickets-per-4-overs ranks among the bowlers shown (lower is better). Bubble size is wickets."),
+            html.Div(className="controls", children=[
+                season_picker("q3-season"),
+                min_slider("q3", "Minimum legal balls in the powerplay (24 = 4 overs)", 24, 240, 6,
+                           [24, 48, 72, 96, 120, 180, 240]),
+                control("Bowling type", dcc.RadioItems(["all", "pace", "spin"], "all", id="q3-type", inline=True)),
+            ]),
+            graph("q3-scatter"),
+            html.Div(id="q3-table"),
+        )),
+
+        # ---------------- Q4
+        dcc.Tab(label="4. Dependence on stars", className="tab", selected_className="tab--selected",
+                children=section(
+            html.H2("How much does CSK lean on its top one or two players?"),
+            lede("Share of the team's runs (or wickets) in each phase that came from its top 2 players that "
+                 "season, compared with the average of the other 9 teams."),
+            html.Div(className="controls", children=[
+                control("Show", dcc.RadioItems([{"label": " Runs (batting)", "value": "runs"},
+                                                {"label": " Wickets (bowling)", "value": "wickets"}],
+                                               "runs", id="q4-what", inline=True)),
+            ]),
+            graph("q4-bar"),
+            html.H3("CSK's top two in each phase"),
+            html.Div(id="q4-names"),
+            html.H3("CSK's win % with and without each key player"),
+            lede("Only counts seasons the player actually played for CSK, and leaves out washouts. The likely "
+                 "range is where the true win % probably sits (95% Wilson interval): the fewer the games, the "
+                 "wider it gets. No clear difference means the two ranges overlap. Grey rows: fewer than "
+                 f"{SMALL_SAMPLE} games without the player, so the without numbers mean very little."),
+            html.Div(id="q4-with"),
+        )),
+
+        # ---------------- Q5
+        dcc.Tab(label="5. Chepauk and spin", className="tab", selected_className="tab--selected",
+                children=section(
+            html.H2("How do CSK batters handle pace and spin at Chepauk?"),
+            lede("Chepauk (MA Chidambaram Stadium, Chennai) is CSK's home ground. All figures are 2024–26."),
+            graph("q5-chepauk"),
+            graph("q5-venues"),
+            html.H3("The league's best batters against one type of bowling"),
+            html.Div(className="controls", children=[
+                control("Bowling type", dcc.RadioItems(["spin", "pace"], "spin", id="q5-type", inline=True)),
+                season_picker("q5-season"),
+                min_slider("q5", "Minimum balls faced against that type", 20, 300, 10,
+                           [20, 60, 100, 150, 200, 250, 300]),
+                only_good("q5-filter"),
+            ]),
+            html.Div(id="q5-table"),
+        )),
+    ]),
+
+    html.Footer(className="footer", children=[
+        html.P("Data: Cricsheet ball-by-ball records, and CricketData.org for matches, squads and player "
+               "styles. Team is the last team a player played for in 2024–26. Outs count every dismissal "
+               "except retired hurt."),
+        html.P("EAS 503 project, University at Buffalo."),
+    ]),
+])
+
+
+# ------------------------------------------------------------------ callbacks
+# picking a season resets that tab's "minimum balls" slider to a sensible default for it
+def default_min_for(key):
+    def set_default(season):
+        all_seasons, one_season = MIN_DEFAULTS[key]
+        return all_seasons if season == q.ALL_SEASONS else one_season
+    return set_default
+
+
+for _key in MIN_DEFAULTS:
+    app.callback(Output(f"{_key}-min", "value"), Input(f"{_key}-season", "value"))(default_min_for(_key))
+
+
+@app.callback(Output("q1-bar", "figure"), Output("q1-trend", "figure"), Output("q1-table", "children"),
+              Input("q1-season", "value"))
+@one_at_a_time
+def update_q1(season):
+    df = q.run(q.Q1_PHASE_GAPS)
+    one = df[df.season == season]
+    long = pd.concat([
+        one[["phase_name", "bat_gap"]].rename(columns={"bat_gap": "gap"}).assign(side="Batting"),
+        one[["phase_name", "bowl_gap"]].rename(columns={"bowl_gap": "gap"}).assign(side="Bowling"),
+    ])
+    long["result"] = long.gap.map(lambda g: "CSK behind the league" if g < 0 else "CSK ahead of the league")
+    bar = px.bar(long, x="phase_name", y="gap", color="result", facet_col="side", text="gap",
+                 color_discrete_map={"CSK behind the league": T.RED, "CSK ahead of the league": T.BLUE},
+                 category_orders={"phase_name": PHASES, "side": ["Batting", "Bowling"],
+                                  "result": ["CSK behind the league", "CSK ahead of the league"]},
+                 labels={"phase_name": "", "gap": "Runs per over vs the league"},
+                 title=f"CSK compared with the rest of the league, {season}", height=440)
+    T.finish(bar, legend_below=True)
+    bar.update_traces(texttemplate="%{y:+.2f}")
+    bar.add_hline(y=0, line_color=T.AXIS, line_width=1)
+    tidy_facets(bar)
+
+    per = df[df.season != q.ALL_SEASONS]
+    trend = go.Figure()
+    for ph in PHASES:
+        d = per[per.phase_name == ph]
+        years = [int(y) for y in d.season]   # numbers, not text: plotly.js 4 mis-draws a text axis with labels on it
+        trend.add_scatter(x=years, y=d.bat_gap.tolist(), name=ph, mode="lines+markers",
+                          line=dict(color=T.PHASE_COLORS[ph], width=2), marker=dict(size=8),
+                          hovertemplate=f"{ph}, %{{x}}: %{{y:+.2f}} runs per over<extra></extra>")
+        trend.add_annotation(x=years[-1], y=float(d.bat_gap.iloc[-1]), text=ph, showarrow=False,
+                             xanchor="left", xshift=12, font=dict(size=12, color=T.INK_2))
+    trend.add_hline(y=0, line_dash="dash", line_width=1.5, line_color=T.INK_2,
+                    annotation_text="League level", annotation_position="top left",
+                    annotation_font=dict(size=11, color=T.INK_2))
+    trend.update_layout(title="CSK batting gap by season: is it getting better?", showlegend=False, height=400,
+                        margin=dict(r=110, t=72),
+                        xaxis=dict(title="", tickvals=[2024, 2025, 2026], ticktext=["2024", "2025", "2026"],
+                                   range=[2023.85, 2026.15]),
+                        yaxis=dict(title="Runs per over vs the league"))
+
+    cols = ["phase_name", "csk_bat_rr", "league_bat_rr", "bat_gap", "csk_wkts_lost", "league_wkts_lost",
+            "csk_bowl_econ", "league_bowl_econ", "bowl_gap"]
+    return bar, trend, table(one[cols])
+
+
+@app.callback(Output("q1b-summary", "children"), Output("q1b-bar", "figure"), Output("q1b-csk", "children"),
+              Output("q1b-scatter", "figure"), Output("q1b-table", "children"),
+              Input("q1b-season", "value"), Input("q1b-min", "value"), Input("q1b-filter", "value"))
+@one_at_a_time
+def update_q1b(season, min_balls, good_only):
+    t = q.run(q.Q1B_MIDDLE_BY_TYPE, season=season)
+    sr = t.set_index(["batters", "bowler_type"]).strike_rate
+    gap_spin = sr["CSK", "spin"] - sr["Rest of league", "spin"]
+    gap_pace = sr["CSK", "pace"] - sr["Rest of league", "pace"]
+    summary = (f"{season}: in overs 7–15 CSK batters scored {sr['CSK', 'spin']} runs per 100 balls against "
+               f"spin, the rest of the league {sr['Rest of league', 'spin']} ({gap_spin:+.1f}). "
+               f"Against pace the gap is {gap_pace:+.1f}.")
+    bar = px.bar(t, x="bowler_type", y="strike_rate", color="batters", barmode="group", text="strike_rate",
+                 hover_data=["balls", "runs", "outs", "balls_per_out", "dot_pct", "boundary_pct"],
+                 color_discrete_map={"CSK": T.GOLD, "Rest of league": T.GREY},
+                 category_orders={"bowler_type": ["pace", "spin"], "batters": ["CSK", "Rest of league"]},
+                 labels={"bowler_type": "", "strike_rate": "Strike rate in overs 7–15", "batters": ""},
+                 title=f"Middle-overs strike rate against pace and spin, {season}", height=420)
+    T.finish(bar).update_layout(bargap=0.62)
+    bar.update_xaxes(ticktext=["Against pace", "Against spin"], tickvals=["pace", "spin"])
+
+    csk = q.run(q.Q1B_CSK_VS_SPIN, season=season, min_balls=CSK_MIN_BALLS)
+    csk_table = table(csk, 12, extra_styles=[
+        {"if": {"filter_query": "{sr_vs_league} < 0", "column_id": "sr_vs_league"}, "color": T.RED,
+         "fontWeight": 600}])
+
+    best = q.run(q.Q5_BEST_VS_TYPE, bowl_type="spin", phase="Middle", season=season, min_balls=min_balls)
+    if good_only:
+        best = best[best.gets_out_less == 1]
+    fig = batter_scatter(best, "Strike rate against spin, overs 7–15",
+                         f"Batters against spin in the middle overs, {season}")
+    cols = ["batter", "team", "batting_hand", "balls", "runs", "outs", "strike_rate", "balls_per_out",
+            "dot_pct", "boundary_pct"]
+    return summary, bar, csk_table, fig, table(best[cols], 15)
+
+
+@app.callback(Output("q2-scatter", "figure"), Output("q2-table", "children"),
+              Input("q2-season", "value"), Input("q2-min", "value"), Input("q2-filter", "value"))
+@one_at_a_time
+def update_q2(season, min_balls, good_only):
+    df = q.run(q.Q2_DEATH_BATTERS, season=season, min_balls=min_balls)
+    if good_only:
+        df = df[df.gets_out_less == 1]
+    fig = batter_scatter(df, "Strike rate in overs 16–20", f"Death-overs batters, {season}")
+    cols = ["batter", "team", "batting_hand", "runs", "balls", "outs", "strike_rate", "balls_per_out",
+            "boundary_pct", "dot_pct"]
+    return fig, table(df[cols], 15)
+
+
+@app.callback(Output("q3-scatter", "figure"), Output("q3-table", "children"),
+              Input("q3-season", "value"), Input("q3-min", "value"), Input("q3-type", "value"))
+@one_at_a_time
+def update_q3(season, min_balls, btype):
+    df = q.run(q.Q3_POWERPLAY_BOWLERS, season=season, min_balls=min_balls)
+    if btype != "all":
+        df = df[df.pace_or_spin == btype]
+    df["who"] = df.team.where(df.team == "CSK", "Other teams")
+    df["label"] = df.bowler.where((df.overall_rank.rank() <= 10) | (df.team == "CSK"), "")
+    fig = px.scatter(df, x="economy", y="dot_pct", size="wkts", color="who", hover_name="bowler",
+                     hover_data={"team": True, "style": True, "overs": True, "wkts": True, "overall_rank": True,
+                                 "who": False, "label": False},
+                     text="label", size_max=24, category_orders={"who": ["Other teams", "CSK"]},
+                     color_discrete_map={"CSK": T.GOLD, "Other teams": T.BLUE},
+                     labels={"economy": "Economy, runs per over (better to the right)", "dot_pct": "Dot ball %",
+                             "wkts": "Wickets"},
+                     title=f"Powerplay bowlers, {season}", height=560)
+    T.finish(fig)
+    fig.update_traces(textposition="top center", textfont=dict(size=10, color=T.INK_2), marker_sizemin=4)
+    fig.update_xaxes(autorange="reversed")   # so better bowlers are top right
+    cols = ["bowler", "team", "style", "overs", "wkts", "economy", "dot_pct", "wkts_per_4_overs",
+            "balls_per_wkt", "overall_rank"]
+    return fig, table(df[cols], 15)
+
+
+@app.callback(Output("q4-bar", "figure"), Output("q4-names", "children"), Output("q4-with", "children"),
+              Input("q4-what", "value"))
+@one_at_a_time
+def update_q4(what):
+    df = q.run(q.Q4_DEPENDENCE)
+    df = df[df.what == what].copy()
+    df["who"] = df.team.where(df.team == "CSK", "Other 9 teams (average)")
+    avg = df.groupby(["year", "phase_id", "phase_name", "who"], as_index=False).top2_share.mean().round(1)
+    fig = px.bar(avg, x="phase_name", y="top2_share", color="who", barmode="group", facet_col="year",
+                 text="top2_share", color_discrete_map={"CSK": T.GOLD, "Other 9 teams (average)": T.GREY},
+                 labels={"top2_share": f"% of team {what} from its top 2 players", "phase_name": ""},
+                 category_orders={"phase_name": PHASES, "who": ["CSK", "Other 9 teams (average)"]},
+                 title=f"Share of the team's {what} that came from its top 2 players", height=440)
+    T.finish(fig, legend_below=True)
+    fig.update_traces(selector=dict(name="Other 9 teams (average)"), textposition="none")
+    tidy_facets(fig)
+    names = df[df.team == "CSK"][["year", "phase_name", "top1", "top1_share", "top2", "top2_share", "team_total"]]
+    grey = [{"if": {"filter_query": f"{{missed}} < {SMALL_SAMPLE}"}, "color": T.GREY}]
+    return fig, table(names, 9), table(with_without_table(), 20, extra_styles=grey)
+
+
+@app.callback(Output("q5-chepauk", "figure"), Output("q5-venues", "figure"), Output("q5-table", "children"),
+              Input("q5-type", "value"), Input("q5-season", "value"), Input("q5-min", "value"),
+              Input("q5-filter", "value"))
+@one_at_a_time
+def update_q5(btype, season, min_balls, good_only):
+    ch = q.run(q.Q5_CHEPAUK)
+    f1 = px.bar(ch, x="bowler_type", y="strike_rate", color="batters", barmode="group", text="strike_rate",
+                hover_data=["balls", "runs", "outs", "balls_per_out", "dot_pct"],
+                color_discrete_map={"CSK batters": T.GOLD, "Visiting batters": T.BLUE},
+                category_orders={"batters": ["CSK batters", "Visiting batters"]},
+                labels={"bowler_type": "", "strike_rate": "Strike rate at Chepauk", "batters": ""},
+                title="Strike rate at Chepauk: CSK batters vs visiting batters", height=420)
+    T.finish(f1).update_layout(bargap=0.62)
+    f1.update_xaxes(ticktext=["Against pace", "Against spin"], tickvals=["pace", "spin"])
+
+    vs = q.run(q.Q5_VENUE_SPIN)
+    vs["ground"] = vs.city
+    vs["chepauk"] = vs.venue.str.startswith("MA Chidambaram").map({True: "Chepauk", False: "Other grounds"})
+    # dots, not bars: bars starting at 0 made every ground look the same, and bars that don't start
+    # at 0 exaggerate the gaps. Dots on a zoomed axis show the differences honestly.
+    vs = vs.sort_values("run_rate", ascending=False)   # hardest ground ends up at the top
+    f2 = px.scatter(vs, x="run_rate", y="ground", color="chepauk", text="run_rate",
+                    hover_data=["venue", "matches", "spin_overs_pct", "sr_vs_spin", "sr_vs_pace"],
+                    color_discrete_map={"Chepauk": T.GOLD, "Other grounds": T.GREY},
+                    category_orders={"chepauk": ["Other grounds", "Chepauk"]},
+                    labels={"run_rate": "Runs per over (all innings)", "ground": "", "chepauk": ""},
+                    title="Run rate at each ground: Chepauk is the hardest place to score", height=480)
+    T.finish(f2)
+    f2.update_traces(marker_size=13, textposition="middle right", textfont=dict(size=11, color=T.INK_2))
+    f2.update_yaxes(categoryorder="array", categoryarray=list(vs.ground), showgrid=False)
+    f2.update_xaxes(showgrid=True, gridcolor=T.HAIRLINE, range=[vs.run_rate.min() - 0.3, vs.run_rate.max() + 0.4])
+
+    best = q.run(q.Q5_BEST_VS_TYPE, bowl_type=btype, season=season, min_balls=min_balls)
+    if good_only:
+        best = best[best.gets_out_less == 1]   # never-dismissed batters stay in (they count as getting out less)
+    cols = ["batter", "team", "batting_hand", "balls", "runs", "outs", "strike_rate", "average", "dot_pct"]
+    return f1, f2, table(best[cols], 15)
+
+
+if __name__ == "__main__":
+    # 8050 is taken by my news app so using 8051.
+    # debug keeps auto-reload on save; dev_tools_ui=False hides Dash's debug bar so the page stays clean
+    # (errors still print in the terminal)
+    app.run(debug=True, port=8051, dev_tools_ui=False)
