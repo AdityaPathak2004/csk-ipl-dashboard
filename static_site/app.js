@@ -120,6 +120,8 @@
 
   // ---------------------------------------------------------------- charts
   const plot = (id, fig) => Plotly.react($(id), fig.data, fig.layout, D.config);
+  // brand yellow is pale on white, so CSK's dots get a navy ring (same as theme.finish in Python)
+  const ring = (color) => (color === C.csk ? { color: C.navy, width: 1.5 } : { color: "#FFFFFF", width: 1.5 });
   // on a phone the name labels crowd the plot and stretch the axes; names stay in the hover box
   const nameMode = () => (window.innerWidth < 640 ? "markers" : "markers+text");
 
@@ -156,7 +158,7 @@
         x: d.map((p) => p.bpo), y: d.map((p) => p.strike_rate), text: d.map((p) => p.label),
         hovertext: d.map((p) => p.batter), customdata: d.map((p) => [p.team, p.runs, p.balls, p.outs]),
         textposition: "top center", textfont: { size: 10, color: C.ink2 },
-        marker: { size: 10, color, line: { color: "#FFFFFF", width: 1.5 } },
+        marker: { size: 10, color, line: ring(color) },
         hovertemplate: `<b>%{hovertext}</b> (%{customdata[0]})<br>${yLabel}: %{y}<br>Balls per dismissal: %{x}` +
                        "<br>%{customdata[1]} runs off %{customdata[2]} balls, %{customdata[3]} outs<extra></extra>",
       };
@@ -167,7 +169,7 @@
       shapes: [], annotations: [],
     };
     if (rows.length) leagueLines(layout, rows[0].league_balls_per_out, rows[0].league_sr);
-    return { data: [trace("Other teams", C.blue, (p) => p.team !== "CSK"), trace("CSK", C.gold, (p) => p.team === "CSK")], layout };
+    return { data: [trace("Other teams", C.others, (p) => p.team !== "CSK"), trace("CSK", C.csk, (p) => p.team === "CSK")], layout };
   }
 
   // ---------------------------------------------------------------- the tabs (one function per callback in app.py)
@@ -227,13 +229,13 @@
         customdata: d.map((p) => [p.team, p.style, p.overs, p.wkts, p.overall_rank]),
         textposition: "top center", textfont: { size: 10, color: C.ink2 },
         marker: { size: d.map((p) => p.wkts), sizemode: "area", sizeref: (2.0 * maxW) / (24 * 24), sizemin: 4,
-                  color, line: { color: "#FFFFFF", width: 1.5 } },
+                  color, line: ring(color) },
         hovertemplate: "<b>%{hovertext}</b> (%{customdata[0]}, %{customdata[1]})<br>Economy: %{x}<br>Dot ball %: %{y}" +
                        "<br>%{customdata[3]} wickets in %{customdata[2]} overs<br>Overall rank: %{customdata[4]}<extra></extra>",
       };
     };
     plot("q3-scatter", {
-      data: [trace("Other teams", C.blue, (p) => p.team !== "CSK"), trace("CSK", C.gold, (p) => p.team === "CSK")],
+      data: [trace("Other teams", C.others, (p) => p.team !== "CSK"), trace("CSK", C.csk, (p) => p.team === "CSK")],
       layout: {
         template: D.template, title: { text: `Powerplay bowlers, ${s}` }, height: 560, showlegend: true,
         xaxis: { title: { text: "Economy, runs per over (better to the right)" }, autorange: "reversed" },

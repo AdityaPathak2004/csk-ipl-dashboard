@@ -1,24 +1,26 @@
 # look and feel shared by app.py (Dash) and static_site/build.py (GitHub Pages)
-# colours were checked with a colour-blindness validator: gold vs blue, and blue vs red, stay
-# distinct for every type of colour blindness. Gold is light on white, so CSK points always
-# carry a name label and every chart has a table under it.
+# colours are the CSK brand palette. Checked with a colour-blindness validator: yellow vs navy and
+# orange vs cerulean stay distinct for every type of colour blindness. Brand yellow is very light on
+# white, so yellow marks get a darker edge, CSK points always carry a name label, and every chart has
+# a table under it.
 
 import plotly.graph_objects as go
 import plotly.io as pio
 
-INK = "#14213D"        # headings, main text
-INK_2 = "#5A6478"      # notes, axis labels
-HAIRLINE = "#E4E7EC"   # gridlines, table rules
-AXIS = "#C5CBD5"       # chart baseline
+NAVY = "#1D418C"         # CSK navy: header band, headings, and "the rest of the league" in charts
+YELLOW = "#F9CD05"       # CSK signature yellow: only ever CSK's own numbers (and the accents)
+ORANGE = "#F15C19"       # CSK orange: CSK behind the league
+CERULEAN = "#00ADEF"     # CSK cerulean: CSK ahead of the league
+GREY = "#A9B2C3"         # neutral background points, e.g. the other grounds
 
-GOLD = "#E8A900"       # CSK - only ever used for CSK's own numbers
-BLUE = "#2366B0"       # other teams / CSK ahead of the league
-RED = "#C0392B"        # CSK behind the league
-GREY = "#A3ABB8"       # the league average, for comparison
-ORANGE = "#E07B24"     # extra series (phase lines)
-TEAL = "#2A9D8F"
+INK = "#14284F"          # body text: a deeper shade of the navy
+INK_2 = "#56637C"        # notes, axis labels
+HAIRLINE = "#E2E7F0"     # gridlines, table rules
+AXIS = "#C2CBDA"         # chart baseline
+YELLOW_EDGE = "#C9A400"  # thin edge so yellow bars stand out on white
+ORANGE_TEXT = "#B8400B"  # orange dark enough to read as text
 
-PHASE_COLORS = {"Powerplay": BLUE, "Middle": ORANGE, "Death": TEAL}
+PHASE_COLORS = {"Powerplay": NAVY, "Middle": ORANGE, "Death": CERULEAN}
 
 FONT = '"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif'
 SERIF = '"Source Serif 4", Georgia, "Times New Roman", serif'
@@ -26,11 +28,11 @@ SERIF = '"Source Serif 4", Georgia, "Times New Roman", serif'
 TEMPLATE = go.layout.Template(
     layout=dict(
         font=dict(family=FONT, size=13, color=INK),
-        title=dict(font=dict(family=FONT, size=15, color=INK), x=0, xanchor="left", xref="paper",
+        title=dict(font=dict(family=FONT, size=15, color=NAVY), x=0, xanchor="left", xref="paper",
                    y=0.985, yanchor="top", yref="container"),
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
-        colorway=[BLUE, ORANGE, TEAL, GOLD, RED],
+        colorway=[NAVY, ORANGE, CERULEAN, YELLOW],
         margin=dict(l=64, r=24, t=96, b=48),
         xaxis=dict(showgrid=False, linecolor=AXIS, ticks="", zeroline=False, automargin=True,
                    title=dict(font=dict(size=12, color=INK_2)), tickfont=dict(color=INK_2)),
@@ -83,6 +85,9 @@ def finish(fig, legend_below=False):
     fig.update_layout(legend_title_text="")
     fig.update_traces(selector=dict(type="bar"), textposition="outside", cliponaxis=False,
                       textfont=dict(color=INK, size=12))
+    for tr in fig.data:   # brand yellow is pale on white: give its marks an edge
+        if getattr(tr.marker, "color", None) == YELLOW:
+            tr.marker.line = dict(color=YELLOW_EDGE, width=1) if tr.type == "bar" else dict(color=NAVY, width=1.5)
     if legend_below:
         fig.update_layout(legend=dict(y=-0.12, yanchor="top"), margin=dict(t=72, b=72))
     return fig

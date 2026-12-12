@@ -71,10 +71,10 @@ def table(df, page_size=10, extra_styles=None):
                     "textAlign": "left", "border": "none", "borderBottom": f"1px solid {T.HAIRLINE}",
                     "whiteSpace": "normal", "height": "auto", "minWidth": "60px"},
         style_cell_conditional=right,
-        style_header={"backgroundColor": "#F6F7F9", "fontWeight": 600, "color": T.INK,
+        style_header={"backgroundColor": "#EEF2F9", "fontWeight": 600, "color": T.NAVY,
                       "border": "none", "borderBottom": f"1px solid {T.AXIS}"},
         style_header_conditional=right,
-        style_data_conditional=[{"if": {"filter_query": '{team} = "CSK"'}, "backgroundColor": "#FFF6D9"}]
+        style_data_conditional=[{"if": {"filter_query": '{team} = "CSK"'}, "backgroundColor": "#FFF6CC"}]
                                + (extra_styles or []),
     ))
 
@@ -133,7 +133,7 @@ def batter_scatter(df, y_label, title):
                      hover_data={"team": True, "runs": True, "balls": True, "outs": True, "who": False,
                                  "label": False},
                      text="label", category_orders={"who": ["Other teams", "CSK"]},
-                     color_discrete_map={"CSK": T.GOLD, "Other teams": T.BLUE},
+                     color_discrete_map={"CSK": T.YELLOW, "Other teams": T.NAVY},
                      labels={"balls_per_out": "Balls per dismissal", "strike_rate": y_label},
                      title=title, height=560)
     T.finish(fig)
@@ -205,16 +205,17 @@ def section(*children):
     return html.Div(className="section", children=list(children))
 
 
-app.layout = html.Div(className="page", children=[
-    html.Header(className="masthead", children=[
+app.layout = html.Div(className="app", children=[
+    html.Header(className="masthead", children=html.Div(className="masthead-inner", children=[
+        html.P("Chennai Super Kings auction report", className="kicker"),
         html.H1("Where is CSK losing ground?"),
         html.P(headline_summary(), className="standfirst"),
         html.P("IPL 2024 to 2026, every ball bowled. Powerplay is overs 1–6, middle overs 7–15, "
                "death overs 16–20.", className="scope"),
-    ]),
+    ])),
 
-    dcc.Tabs(className="csk-tabs", parent_className="csk-tabs",
-             colors={"border": T.HAIRLINE, "primary": T.GOLD, "background": "#FFFFFF"}, children=[
+    html.Main(className="page", children=dcc.Tabs(className="csk-tabs", parent_className="csk-tabs",
+             colors={"border": T.HAIRLINE, "primary": T.YELLOW, "background": "#FFFFFF"}, children=[
         # ---------------- Q1
         dcc.Tab(label="1. Phase gaps", className="tab", selected_className="tab--selected", children=section(
             html.H2("In which phase does CSK fall furthest behind the rest of the league?"),
@@ -321,14 +322,14 @@ app.layout = html.Div(className="page", children=[
             ]),
             html.Div(id="q5-table"),
         )),
-    ]),
+    ])),
 
-    html.Footer(className="footer", children=[
+    html.Footer(className="footer", children=html.Div(className="footer-inner", children=[
         html.P("Data: Cricsheet ball-by-ball records, and CricketData.org for matches, squads and player "
                "styles. Team is the last team a player played for in 2024–26. Outs count every dismissal "
                "except retired hurt."),
         html.P("EAS 503 project, University at Buffalo."),
-    ]),
+    ])),
 ])
 
 
@@ -357,7 +358,7 @@ def update_q1(season):
     ])
     long["result"] = long.gap.map(lambda g: "CSK behind the league" if g < 0 else "CSK ahead of the league")
     bar = px.bar(long, x="phase_name", y="gap", color="result", facet_col="side", text="gap",
-                 color_discrete_map={"CSK behind the league": T.RED, "CSK ahead of the league": T.BLUE},
+                 color_discrete_map={"CSK behind the league": T.ORANGE, "CSK ahead of the league": T.CERULEAN},
                  category_orders={"phase_name": PHASES, "side": ["Batting", "Bowling"],
                                   "result": ["CSK behind the league", "CSK ahead of the league"]},
                  labels={"phase_name": "", "gap": "Runs per over vs the league"},
@@ -405,7 +406,7 @@ def update_q1b(season, min_balls, good_only):
                f"Against pace the gap is {gap_pace:+.1f}.")
     bar = px.bar(t, x="bowler_type", y="strike_rate", color="batters", barmode="group", text="strike_rate",
                  hover_data=["balls", "runs", "outs", "balls_per_out", "dot_pct", "boundary_pct"],
-                 color_discrete_map={"CSK": T.GOLD, "Rest of league": T.GREY},
+                 color_discrete_map={"CSK": T.YELLOW, "Rest of league": T.NAVY},
                  category_orders={"bowler_type": ["pace", "spin"], "batters": ["CSK", "Rest of league"]},
                  labels={"bowler_type": "", "strike_rate": "Strike rate in overs 7–15", "batters": ""},
                  title=f"Middle-overs strike rate against pace and spin, {season}", height=420)
@@ -414,7 +415,7 @@ def update_q1b(season, min_balls, good_only):
 
     csk = q.run(q.Q1B_CSK_VS_SPIN, season=season, min_balls=CSK_MIN_BALLS)
     csk_table = table(csk, 12, extra_styles=[
-        {"if": {"filter_query": "{sr_vs_league} < 0", "column_id": "sr_vs_league"}, "color": T.RED,
+        {"if": {"filter_query": "{sr_vs_league} < 0", "column_id": "sr_vs_league"}, "color": T.ORANGE_TEXT,
          "fontWeight": 600}])
 
     best = q.run(q.Q5_BEST_VS_TYPE, bowl_type="spin", phase="Middle", season=season, min_balls=min_balls)
@@ -453,7 +454,7 @@ def update_q3(season, min_balls, btype):
                      hover_data={"team": True, "style": True, "overs": True, "wkts": True, "overall_rank": True,
                                  "who": False, "label": False},
                      text="label", size_max=24, category_orders={"who": ["Other teams", "CSK"]},
-                     color_discrete_map={"CSK": T.GOLD, "Other teams": T.BLUE},
+                     color_discrete_map={"CSK": T.YELLOW, "Other teams": T.NAVY},
                      labels={"economy": "Economy, runs per over (better to the right)", "dot_pct": "Dot ball %",
                              "wkts": "Wickets"},
                      title=f"Powerplay bowlers, {season}", height=560)
@@ -474,7 +475,7 @@ def update_q4(what):
     df["who"] = df.team.where(df.team == "CSK", "Other 9 teams (average)")
     avg = df.groupby(["year", "phase_id", "phase_name", "who"], as_index=False).top2_share.mean().round(1)
     fig = px.bar(avg, x="phase_name", y="top2_share", color="who", barmode="group", facet_col="year",
-                 text="top2_share", color_discrete_map={"CSK": T.GOLD, "Other 9 teams (average)": T.GREY},
+                 text="top2_share", color_discrete_map={"CSK": T.YELLOW, "Other 9 teams (average)": T.NAVY},
                  labels={"top2_share": f"% of team {what} from its top 2 players", "phase_name": ""},
                  category_orders={"phase_name": PHASES, "who": ["CSK", "Other 9 teams (average)"]},
                  title=f"Share of the team's {what} that came from its top 2 players", height=440)
@@ -494,7 +495,7 @@ def update_q5(btype, season, min_balls, good_only):
     ch = q.run(q.Q5_CHEPAUK)
     f1 = px.bar(ch, x="bowler_type", y="strike_rate", color="batters", barmode="group", text="strike_rate",
                 hover_data=["balls", "runs", "outs", "balls_per_out", "dot_pct"],
-                color_discrete_map={"CSK batters": T.GOLD, "Visiting batters": T.BLUE},
+                color_discrete_map={"CSK batters": T.YELLOW, "Visiting batters": T.NAVY},
                 category_orders={"batters": ["CSK batters", "Visiting batters"]},
                 labels={"bowler_type": "", "strike_rate": "Strike rate at Chepauk", "batters": ""},
                 title="Strike rate at Chepauk: CSK batters vs visiting batters", height=420)
@@ -509,7 +510,7 @@ def update_q5(btype, season, min_balls, good_only):
     vs = vs.sort_values("run_rate", ascending=False)   # hardest ground ends up at the top
     f2 = px.scatter(vs, x="run_rate", y="ground", color="chepauk", text="run_rate",
                     hover_data=["venue", "matches", "spin_overs_pct", "sr_vs_spin", "sr_vs_pace"],
-                    color_discrete_map={"Chepauk": T.GOLD, "Other grounds": T.GREY},
+                    color_discrete_map={"Chepauk": T.YELLOW, "Other grounds": T.GREY},
                     category_orders={"chepauk": ["Other grounds", "Chepauk"]},
                     labels={"run_rate": "Runs per over (all innings)", "ground": "", "chepauk": ""},
                     title="Run rate at each ground: Chepauk is the hardest place to score", height=480)

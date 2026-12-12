@@ -87,9 +87,10 @@ New
 - Season picker on tabs 1b, 2, 3 and 5; picking one season lowers the minimum-balls slider to a
   sensible default.
 - Win % with/without table: 95% likely ranges, a verdict column, and grey rows for small samples.
-- Redesign: report-style layout, a summary of the findings at the top (worked out from the data),
-  bundled fonts, colour-blind-safe chart colours, and the ground chart redrawn as dots so the axis
-  doesn't have to start at zero.
+- Redesign: report-style layout in the CSK colours (navy header, signature yellow for CSK's own
+  numbers, orange where CSK trail the league, cerulean where they lead), a summary of the findings
+  at the top (worked out from the data), bundled fonts, colour pairs checked for colour blindness,
+  and the ground chart redrawn as dots so the axis doesn't have to start at zero.
 - GitHub Pages version.
 
 `q.run()` fills in `season="2024-26"` and `phase="All"` when they are not passed, so older code that

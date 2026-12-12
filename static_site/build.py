@@ -53,7 +53,7 @@ def build_data():
     data = {"seasons": A.SEASONS, "all": q.ALL_SEASONS, "min_defaults": A.MIN_DEFAULTS,
             "small_sample": A.SMALL_SAMPLE, "config": T.GRAPH_CONFIG,
             "template": fig_json(go.Figure())["layout"]["template"],
-            "colors": {"ink": T.INK, "ink2": T.INK_2, "gold": T.GOLD, "blue": T.BLUE, "red": T.RED,
+            "colors": {"ink": T.INK, "ink2": T.INK_2, "csk": T.YELLOW, "others": T.NAVY, "navy": T.NAVY,
                        "grey": T.GREY, "hairline": T.HAIRLINE},
             "q1": {}, "q1b": {}, "q2": {}, "q3": {}, "q4": {}, "q5": {"best": {"spin": {}, "pace": {}}},
             "columns": {}}
@@ -170,6 +170,7 @@ PAGE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1D418C">
 <title>Where is CSK losing ground? CSK auction report</title>
 <meta name="description" content="IPL 2024-2026 ball-by-ball analysis of where Chennai Super Kings fall behind the league, for the auction.">
 <link rel="stylesheet" href="style.css">
