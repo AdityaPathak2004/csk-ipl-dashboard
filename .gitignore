@@ -4,3 +4,11 @@ __pycache__/
 _site/
 .DS_Store
 *.command
+
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz

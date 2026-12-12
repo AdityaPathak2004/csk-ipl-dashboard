@@ -556,7 +556,8 @@ app.layout = html.Div(className="app", children=[
         ]),
         html.Div(className="footer-col", children=[
             html.P("About this report", className="footer-head"),
-            html.P("Built with Python, SQLite, Dash and Plotly for EAS 503 at the University at Buffalo."),
+            html.P("By Aditya Pathak, Nikhil Nagardona and Naga Rakesh Chowdary Nallamothu, for EAS 503 at the "
+                   "University at Buffalo. Built with Python, SQLite, Dash and Plotly."),
             html.P(html.A("Source code on GitHub", href="https://github.com/AdityaPathak2004/csk-ipl-dashboard")),
         ]),
     ])),

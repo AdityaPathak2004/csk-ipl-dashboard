@@ -4,7 +4,11 @@ A ball-by-ball look at IPL 2024–2026 for the Chennai Super Kings auction: whic
 the league in, and which players around the league could close the gap. Built with **Dash**, **SQLite**
 and **Plotly** for EAS 503 at the University at Buffalo.
 
+**Authors:** Aditya Pathak, Nikhil Nagardona and Naga Rakesh Chowdary Nallamothu
+
 **Live dashboard:** https://adityapathak2004.github.io/csk-ipl-dashboard/
+
+**Report (IEEE format):** [report/csk_ipl_report.pdf](report/csk_ipl_report.pdf)
 
 ![The dashboard's first tab: CSK's batting and bowling gaps by phase](docs/screenshot.png)
 
@@ -42,12 +46,24 @@ GitHub Pages can only serve files, not run Python. So on every push, a GitHub Ac
 
 To build it yourself: `python static_site/build.py`, then open `_site/` with any static file server.
 
+## The report
+
+`report/csk_ipl_report.pdf` is the written report in IEEE conference format. Every number, table and
+figure in it is produced by `report/make_report_assets.py`, which imports `queries.py` and `app.py`, so
+the report and the dashboard always agree. To rebuild it (needs matplotlib and a LaTeX installation):
+
+```bash
+python -m pip install matplotlib
+python report/make_report_assets.py
+cd report && latexmk -pdf csk_ipl_report.tex
+```
+
 ## Project structure
 
 ```
 csk-ipl-dashboard/
 ├── app.py                  # Dash app: layout and callbacks
-├── queries.py              # all the SQL, shared by the app and the analysis script
+├── queries.py              # all the SQL, shared by the app and the report script
 ├── theme.py                # colours, fonts and the Plotly chart style
 ├── assets/
 │   ├── style.css           # page styling (Dash loads it automatically)
@@ -56,6 +72,12 @@ csk-ipl-dashboard/
 ├── static_site/
 │   ├── build.py            # builds the GitHub Pages version into _site/
 │   └── app.js              # the Pages version's controls, charts and tables
+├── report/
+│   ├── csk_ipl_report.pdf  # the IEEE-format report
+│   ├── csk_ipl_report.tex  # its LaTeX source (IEEEtran class included)
+│   ├── make_report_assets.py   # writes generated/ (numbers, tables) and figures/
+│   ├── generated/
+│   └── figures/
 ├── docs/screenshot.png
 └── .github/workflows/pages.yml
 ```

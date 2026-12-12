@@ -1,0 +1,517 @@
+% IEEE conference-format report for the EAS 503 CSK IPL dashboard project.
+% Every number, table and figure comes from report/make_report_assets.py, which runs the
+% project's own SQL (queries.py) and helper functions (app.py). Build:
+%   python report/make_report_assets.py
+%   cd report && latexmk -pdf csk_ipl_report.tex
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+\hypersetup{pdfauthor={Aditya Pathak, Nikhil Nagardona, Naga Rakesh Chowdary Nallamothu},
+            pdfsubject={EAS 503 course project, University at Buffalo},
+            pdfkeywords={sports analytics, cricket, IPL, data visualization, Dash, SQLite}}
+
+\input{generated/numbers.tex}
+\graphicspath{{figures/}}
+
+% table rows written by make_report_assets.py; the primitive \input is expandable, so \bottomrule
+% can follow it inside a tabular
+\makeatletter\newcommand{\tablerows}[1]{\@@input #1 }\makeatother
+% research questions, labelled Q1, Q1b, ...
+\newenvironment{questions}{\begin{list}{}{\setlength{\leftmargin}{2.6em}\setlength{\labelwidth}{2.2em}%
+  \setlength{\labelsep}{0.4em}\setlength{\itemsep}{1pt}\setlength{\topsep}{3pt}%
+  \renewcommand{\makelabel}[1]{\hfil\textbf{##1}}}}{\end{list}}
+\newcommand{\SR}{\mathrm{SR}}
+\newcommand{\RR}{\mathrm{RR}}
+\newcommand{\ie}{i.e.,}
+\newcommand{\eg}{e.g.,}
+
+\begin{document}
+
+\title{Where Is Chennai Super Kings Losing Ground?\\
+A Phase-Based Analysis of IPL 2024--2026\\ Ball-by-Ball Data for Auction Planning%
+\thanks{Course project for EAS 503, University at Buffalo, Fall 2026. Dashboard:
+\url{https://adityapathak2004.github.io/csk-ipl-dashboard/}.}}
+
+\author{\IEEEauthorblockN{Aditya Pathak, Nikhil Nagardona, and Naga Rakesh Chowdary Nallamothu}
+\IEEEauthorblockA{School of Engineering and Applied Sciences\\
+University at Buffalo, The State University of New York\\
+Buffalo, NY, USA}}
+
+\maketitle
+
+\begin{abstract}
+Chennai Super Kings (CSK) won \cskWon{} of their \cskDecided{} completed matches across the 2024, 2025 and
+2026 Indian Premier League (IPL) seasons. To inform the franchise's next player auction, we built a
+relational database of every ball bowled in those three seasons (\nDeliveries{} deliveries from
+\nWithballs{} matches) and asked where in the innings CSK falls behind the rest of the league, and which
+players could close the gap. Measured against the pooled deliveries of the other nine teams, CSK's batting
+trailed the league in all three phases of the innings, by the most in overs 7--15 (\batGapAbsMid{} runs per
+over), while its bowling was ahead of the league in every phase. The middle-overs deficit is concentrated
+against spin: CSK batters scored at a strike rate of \midSrSpinCsk{} against spin bowling, compared with
+\midSrSpinLg{} for the rest of the league, and the gap appeared in each of the three seasons. We rank
+spin-hitters, death-over finishers and powerplay bowlers with measures that reward scoring speed only when
+it comes without frequent dismissals, measure how heavily CSK relies on its top two players in each phase,
+and compare CSK's results with and without key players using Wilson score intervals. The analysis is
+delivered as an interactive dashboard, built with Dash and also published as a static site on GitHub Pages.
+\end{abstract}
+
+\begin{IEEEkeywords}
+sports analytics, cricket, data visualization, relational databases, interactive dashboards,
+binomial confidence intervals
+\end{IEEEkeywords}
+
+% =====================================================================================================
+\section{Introduction}
+
+A Twenty20 (T20) innings lasts at most 20 overs of six legal deliveries. Teams plan it in three phases:
+the powerplay (overs 1--6), when fielding restrictions favor the batting side; the middle overs (7--15);
+and the death overs (16--20), when batters attack to set or chase a total. A team that is slow in one phase
+needs different players from a team that is slow in another, so a franchise preparing for an auction
+benefits from knowing \emph{where} in the innings it loses runs, not only \emph{whether} it does.
+
+Chennai Super Kings won \cskWonTwentyFour{} of \cskPlayedTwentyFour{} completed matches in 2024,
+\cskWonTwentyFive{} of \cskPlayedTwentyFive{} in 2025 and \cskWonTwentySix{} of \cskPlayedTwentySix{} in
+2026. This project asks five questions of the 2024--2026 ball-by-ball record, with a follow-up to the
+first:
+\begin{questions}
+\item[Q1.] In which phase does CSK fall furthest behind the rest of the league, with the bat and with the
+ball?
+\item[Q1b.] In the middle overs, is CSK slowed down more by pace or by spin, and which batters around the
+league score fast against spin?
+\item[Q2.] Which batters finish an innings fast in the death overs without getting out often?
+\item[Q3.] Which bowlers are cheapest, hardest to score off and most likely to take wickets in the powerplay?
+\item[Q4.] How much does CSK depend on its top one or two players in each phase, and does it win more often
+when key players play?
+\item[Q5.] Does CSK's home ground, the MA Chidambaram Stadium (Chepauk) in Chennai, favor spin, and do CSK's
+batters handle it better than visiting batters?
+\end{questions}
+
+The contributions are: (i) a normalized SQLite database of the three seasons with one view that applies
+every cricket definition in one place; (ii) six analyses that share those definitions, a season filter and
+explicit small-sample rules; and (iii) an interactive dashboard that answers each question in a tab and
+states the answer in a sentence computed from the data. The dashboard runs locally as a Dash application
+and is also published as a static website~\cite{liveSite}, with source code in a public
+repository~\cite{repo}. Fig.~\ref{fig:dashboard} shows its opening view.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.72\textwidth]{fig_dashboard.png}
+\caption{Opening view of the dashboard. The header states the main finding and shows CSK's batting run rate
+minus the league's for each of the 20 overs; below it, six numbered tabs each answer one question. The first
+tab compares CSK with the rest of the league by phase, with a season filter and a one-sentence finding.}
+\label{fig:dashboard}
+\end{figure*}
+
+% =====================================================================================================
+\section{Data}
+
+\subsection{Sources and scope}
+Ball-by-ball records come from Cricsheet~\cite{cricsheet}, and match fixtures, squads and player
+attributes (batting hand and bowling style) from CricketData.org~\cite{cricketdata}. The database covers the
+\nMatches{} IPL fixtures of 2024--2026 for the \nTeams{} franchises. Ball-by-ball data exist for
+\nWithballs{} of them; the remaining four have no scorecard or result in the source and are excluded. The analysis uses \nDeliveries{} deliveries
+(\nLegal{} legal balls) in \nInnings{} innings, bowled by and to \nPlayers{} players at \nVenues{} venues.
+
+\subsection{Schema}
+Table~\ref{tab:schema} lists the ten tables. \texttt{deliveries} holds one row per ball, with batter
+runs, extras and their type, and any dismissal with its kind and the player dismissed; the other tables
+describe matches, innings, players and lookups. A view, \texttt{v\_balls}, joins each delivery to its
+innings, match, season, venue, phase and the bowler's pace-or-spin class, and derives the per-ball flags
+used everywhere below (legal ball, ball faced, runs charged to the bowler, wicket credited to the bowler).
+A second view gives each player's most recent team, which the tables use as the player's team.
+Keeping these definitions in one view means every analysis counts a wide, a no-ball or a run-out the same
+way.
+
+\begin{table}[!t]
+\caption{Tables in the project database}
+\label{tab:schema}
+\centering
+\footnotesize
+\begin{tabular}{@{}l l r@{}}
+\toprule
+Table & Contents & Rows \\
+\midrule
+\tablerows{generated/table_schema.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cleaning}
+Three players who bowled in the period had no bowling style in the source data. We added their styles
+(Brijesh Sharma, right-arm medium; Yash Raj Punja and Raghu Sharma, right-arm legbreak), after which
+\ballsNoStyle{} delivery remains without a bowler type; it is left out of the pace-versus-spin comparisons
+only. Bowling styles are grouped into two classes: pace (fast, fast-medium and medium) and spin (offbreak,
+legbreak, left-arm orthodox and left-arm wrist-spin).
+
+% =====================================================================================================
+\section{Methods}
+
+\subsection{Measures}
+Let $R$ be runs, $B$ balls and $D$ dismissals. A ball is \emph{legal} unless it is a wide or a no-ball, and
+it is \emph{faced} by the batter unless it is a wide. A team's run rate in runs per over is
+\begin{equation}
+\RR = 6\,\frac{R_{\text{total}}}{B_{\text{legal}}},
+\end{equation}
+where $R_{\text{total}}$ includes extras. A batter's strike rate and balls per dismissal are
+\begin{equation}
+\SR = 100\,\frac{R_{\text{bat}}}{B_{\text{faced}}}, \qquad
+\mathrm{BPD} = \frac{B_{\text{faced}}}{D}.
+\end{equation}
+A batter is counted as dismissed for every dismissal except \emph{retired hurt}, and the dismissal is
+charged to the player who was out (so a run-out non-striker is the one dismissed). A bowler's economy is
+$6R_{\text{bowl}}/B_{\text{legal}}$, where $R_{\text{bowl}}$ counts runs off the bat plus wides and no-balls
+but not byes or leg byes; a bowler is credited with every wicket except run-outs, retirements and
+obstructing the field. Dot-ball and boundary percentages are the shares of balls faced with no runs off the
+bat and with a four or a six.
+
+\subsection{Comparing CSK with the league}
+For each phase $p$, CSK is compared with the pooled balls of the other nine teams, not with the mean of
+nine team rates, so that each delivery carries equal weight:
+\begin{align}
+\Delta^{\text{bat}}_p &= \RR^{\text{CSK}}_p - \RR^{\text{rest}}_p, \\
+\Delta^{\text{bowl}}_p &= E^{\text{rest}}_p - E^{\text{CSK}}_p,
+\end{align}
+where $E$ is runs conceded per over, counted in the same way as $\RR$. Both gaps are signed so that a positive value means CSK did better than the league: faster scoring with
+the bat, fewer runs given away with the ball. The same comparison is made for each of the 20 overs.
+
+\subsection{Ranking players}
+Strike rate alone rewards batters who score fast and get out quickly. Q1b and Q2 therefore show the
+league's batters by strike rate together with balls per dismissal, and by default keep only batters whose
+balls per dismissal is at least the league average for that phase (and, for Q1b, against spin). A batter
+who was never dismissed passes this test. Q3 ranks powerplay bowlers by the mean of three ranks: economy
+(lowest first), dot-ball percentage (highest first) and wickets per 24 balls (highest first).
+
+\subsection{Dependence and with/without records}
+For each team, season and phase, the top-two share is the percentage of the team's runs (or wickets) in
+that phase made by its two leading contributors. To ask whether CSK wins more often with a key player, we
+define key players as CSK's top two run-scorers and top two wicket-takers in any phase of any season.
+For each, we compare CSK's win percentage in completed matches he played with those he missed, counting
+only seasons in which he played for CSK at least once. Because the samples are small, each win percentage
+$\hat p$ from $n$ matches is given a 95\% Wilson score interval~\cite{wilson1927,agresti1998},
+\begin{equation}
+\frac{\hat p + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat p(1-\hat p)}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}},
+\qquad z = 1.96,
+\end{equation}
+which remains inside $[0,1]$ and behaves well for small $n$. A difference is called clear only when the two
+intervals do not overlap.
+
+\subsection{Small samples and seasons}
+Every tab can show one season or all three pooled. Player rankings require at least 60 balls faced or 120
+legal balls bowled over the selected period; the dashboard lets the user change this minimum and marks
+smaller samples. A with/without comparison is not judged when the player missed fewer than \smallSample{}
+completed matches.
+
+% =====================================================================================================
+\section{Implementation}
+
+\subsection{Application}
+All SQL lives in one Python module, which both the dashboard and the script that produces this report's figures and tables import, so every number shown comes from the same queries. The dashboard
+is a Dash application~\cite{dash} with Plotly charts~\cite{plotly}, pandas for data
+handling~\cite{mckinney2010} and SQLite as the database engine~\cite{sqlite}. Each of its six tabs pairs a
+plain-language question with controls (season, minimum balls, phase or bowling type), one or two charts, a
+table and a one-sentence finding computed from the same query result. Colors carry fixed roles
+taken from the CSK palette: yellow marks CSK, navy marks the league, orange marks CSK behind the league and
+cerulean marks CSK ahead. Names on scatter plots are placed by a small routine that avoids overlapping
+labels. Because building Plotly Express figures is not safe across threads under Dash's threaded development
+server, the callbacks build figures one at a time, which removed intermittent server errors seen in testing.
+
+\subsection{Static publication}
+A build script renders the Dash layout to static HTML, runs each callback for every season option and saves
+the results as a JSON file. A small JavaScript file reproduces the interactive filters (minimum balls,
+phase, bowling type and the ``gets out less often'' filter) in the browser. A GitHub Actions workflow
+builds and deploys the site on every push, and every file reference carries a content hash so browsers never
+mix old and new files. We checked the two versions against each other with a headless browser: the tables in seven
+filter combinations and the finding sentences in eight cases were identical.
+
+% =====================================================================================================
+\section{Results}
+
+\subsection{Q1: Phase gaps}
+Over 2024--2026, CSK's batting run rate was below the league's in every phase
+(Table~\ref{tab:phase}, Fig.~\ref{fig:phase}). The largest gap was in the middle overs, \batGapMid{} runs
+per over (\cskBatRrMid{} against \lgBatRrMid{}), followed by the powerplay (\batGapPp{}) and the death overs
+(\batGapDeath{}). Over by over, CSK scored more slowly than the league in \oversBehind{} of the 20 overs; the
+largest gap was in over \worstOver{}, where CSK scored \worstOverCsk{} runs per over against the league's
+\worstOverLg{} (Fig.~\ref{fig:overs}). CSK was ahead in only four overs, by the most in the final over
+(\overTwentyGap{}).
+
+The bowling was the stronger half of the team. CSK conceded fewer runs per over than the league in every
+phase, most of all in the middle overs (\bowlGapMid{}). By season, 2025 was the weakest batting year, with
+every phase at \batGapSmallestTwentyFive{} or worse, and the one bowling gap below zero was in the 2026 death
+overs (\bowlGapDeathTwentySix{}).
+
+\begin{table}[!t]
+\caption{Run rates by phase: CSK against the rest of the league}
+\label{tab:phase}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}l l r r r r r r@{}}
+\toprule
+& & \multicolumn{3}{c}{Batting run rate} & \multicolumn{3}{c}{Runs conceded per over} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Season & Phase & CSK & Rest & Gap & CSK & Rest & Gap \\
+\midrule
+\tablerows{generated/table_phase_gaps.tex}
+\bottomrule
+\end{tabular}\\[3pt]
+\parbox{\columnwidth}{\scriptsize Gap is signed so that a positive value favors CSK: batting, CSK minus rest;
+bowling, rest minus CSK.}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_over_gaps.pdf}
+\caption{CSK batting run rate minus the rest of the league's, for each over, 2024--2026. Orange bars mark
+overs where CSK scored more slowly; dashed lines separate the three phases.}
+\label{fig:overs}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_phase_gaps.pdf}
+\caption{Phase gaps, 2024--2026 pooled. Positive values favor CSK. The batting gap is negative in every
+phase, while the bowling gap is positive in every phase.}
+\label{fig:phase}
+\end{figure}
+
+\subsection{Q1b: Middle overs against pace and spin}
+Splitting overs 7--15 by bowling type locates the problem (Fig.~\ref{fig:midspin}). Against pace, CSK
+batters' strike rate was \midSrPaceCsk{} against the league's \midSrPaceLg{} (\midGapPace{}); against spin it
+was \midSrSpinCsk{} against \midSrSpinLg{} (\midGapSpin{}), from \midSpinBallsCsk{} balls. The spin gap was
+present in every season (2024: \midGapSpinTwentyFour{}; 2025: \midGapSpinTwentyFive{}; 2026:
+\midGapSpinTwentySix{}). It reflects fewer boundaries rather than more dismissals: \midBdrySpinCsk\% of
+CSK's balls against spin went for four or six, compared with \midBdrySpinLg\% for the league, while CSK's
+balls per dismissal against spin (\midBpoSpinCsk{}) was only slightly below the league's (\midBpoSpinLg{}).
+
+Table~\ref{tab:cskspin} shows the individual pattern. Of the six CSK batters who faced at least 60 balls of
+spin in the middle overs, only Dewald Brevis scored faster than the league. Ruturaj Gaikwad
+(\srGaikwad{} from \ballsGaikwad{} balls) and Ravindra Jadeja (\srJadeja{}) were the furthest behind, and
+Shivam Dube, who faced the most balls, was \srVsDube{} below the league.
+
+Among \spinPoolSize{} batters with at least 60 balls of middle-overs spin who also got out less often than
+the league average (\midLgBpo{} balls per dismissal), the fastest-scoring were from other teams, led by
+\spinTargetOne{} at \spinTargetOneSr{} (Table~\ref{tab:targets}, Fig.~\ref{fig:pool}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_middle_spin.pdf}
+\caption{Strike rate in overs 7--15 against pace and spin, 2024--2026. CSK's gap to the league is
+\midGapPace{} against pace and \midGapSpin{} against spin.}
+\label{fig:midspin}
+\end{figure}
+
+\begin{table}[!t]
+\caption{CSK batters against spin in overs 7--15 (at least 60 balls)}
+\label{tab:cskspin}
+\centering
+\footnotesize
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Batter & Balls & SR & SR vs league & Dot \% \\
+\midrule
+\tablerows{generated/table_csk_spin.tex}
+\bottomrule
+\end{tabular}\\[3pt]
+\parbox{\columnwidth}{\scriptsize SR vs league is the batter's strike rate minus the rest of the league's
+(\midSrSpinLg{}).}
+\end{table}
+
+\begin{table}[!t]
+\caption{Fastest scorers against spin in overs 7--15 from other teams (at least 60 balls, dismissed less
+often than average)}
+\label{tab:targets}
+\centering
+\footnotesize
+\begin{tabular}{@{}l l r r r@{}}
+\toprule
+Batter & Team & Balls & SR & BPD \\
+\midrule
+\tablerows{generated/table_spin_targets.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_spin_pool.pdf}
+\caption{Batters against spin in overs 7--15, 2024--2026: strike rate against balls per dismissal, for the
+\spinPoolSize{} batters with at least 60 balls who were dismissed less often than the league average. The
+top right is fast scoring without frequent dismissals. Batters never dismissed are placed at their number of
+balls faced. CSK batters are shown in yellow.}
+\label{fig:pool}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_wicket_dependence.pdf}
+\caption{Share of each team's wickets taken by its top two wicket-takers, by phase and season. CSK
+(yellow) is compared with the mean of the other nine teams (navy).}
+\label{fig:dep}
+\end{figure*}
+
+\subsection{Q2: Death-over finishers}
+In overs 16--20 the league scored at a strike rate of \deathLgSr{} and lost a wicket every \deathLgBpo{}
+balls. Of the \deathPool{} batters with at least 60 balls who were dismissed less often than that,
+\deathTop{} had the highest strike rate, \deathTopSr{} (Table~\ref{tab:death}). CSK's best was
+\deathCskBest{}, \deathCskBestRank{} at \deathCskBestSr{}.
+
+\begin{table}[!t]
+\caption{Death-over batters, overs 16--20 (at least 60 balls, dismissed less often than average)}
+\label{tab:death}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l r r r r@{}}
+\toprule
+Batter & Team & Balls & SR & BPD & Bdry \% \\
+\midrule
+\tablerows{generated/table_death.tex}
+\bottomrule
+\end{tabular}\\[3pt]
+\parbox{\columnwidth}{\scriptsize Rank among the \deathPool{} qualifying batters. Team is the player's most
+recent team in 2024--2026. Bdry \%: share of balls faced hit for four or six.}
+\end{table}
+
+\subsection{Q3: Powerplay bowlers}
+Of the \ppPool{} bowlers with at least 120 legal balls in the powerplay, \ppTop{} ranked first, with
+\ppTopWkts{} wickets at an economy of \ppTopEcon{} (Table~\ref{tab:pp}). \ppCskBest{} was CSK's
+highest-ranked, \ppCskBestRank{}. This agrees with Q1: CSK's powerplay bowling was already better than the
+league's (\bowlGapPp{} runs per over), so the powerplay is not where the largest gain is available.
+
+\begin{table}[!t]
+\caption{Powerplay bowlers, overs 1--6 (at least 120 legal balls)}
+\label{tab:pp}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}l l r r r r r@{}}
+\toprule
+Bowler & Team & Overs & Wkts & Econ & Dot \% & Rank \\
+\midrule
+\tablerows{generated/table_powerplay.tex}
+\bottomrule
+\end{tabular}\\[3pt]
+\parbox{\columnwidth}{\scriptsize Rank is the mean of the economy, dot-ball and wicket-rate ranks among the
+\ppPool{} qualifying bowlers (lower is better).}
+\end{table}
+
+\subsection{Q4: Dependence on key players}
+CSK's wicket-taking was more concentrated than the other teams'. The top-two share of CSK's wickets was
+higher than the other nine teams' mean in \wkHigherCount{} of the 9 season-phase combinations
+(Fig.~\ref{fig:dep}), most clearly in the 2025 powerplay (\wkShareCskPpTwentyFive\% against
+\wkShareAvgPpTwentyFive\%) and the 2026 death overs (\wkShareCskDeathTwentySix\% against
+\wkShareAvgDeathTwentySix\%). Run-scoring was the opposite: CSK's top-two share of runs was below the
+other teams' mean in \rnLowerCount{} of 9 combinations (\eg{} the 2026 powerplay,
+\rnShareCskPpTwentySix\% against \rnShareAvgPpTwentySix\%), so CSK's runs were spread across more batters than
+other teams' were.
+
+The with/without comparison (Table~\ref{tab:ww}) found no clear difference for any of the \wwTested{} key
+players who missed at least \smallSample{} completed matches: every pair of Wilson intervals overlaps.
+A further \wwSmall{} key players missed too few matches to judge and \wwNever{} never missed one.
+With 5 to 33 matches on each side, the intervals are wide, so these records cannot show that any single
+player changed CSK's results.
+
+
+\begin{table}[!t]
+\caption{CSK win percentage with and without key players}
+\label{tab:ww}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+& \multicolumn{3}{c}{Played} & \multicolumn{3}{c}{Missed} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Player & $n$ & Win \% & 95\% CI & $n$ & Win \% & 95\% CI \\
+\midrule
+\tablerows{generated/table_with_without.tex}
+\bottomrule
+\end{tabular}\\[3pt]
+\parbox{\columnwidth}{\scriptsize $n$: completed CSK matches in seasons in which the player appeared for CSK.
+CI: Wilson score interval, in percent. Players who missed fewer than \smallSample{} matches are omitted.}
+\end{table}
+
+\subsection{Q5: Chepauk and spin}
+Chepauk was the slowest-scoring of the \nGrounds{} grounds that hosted at least five matches, at
+\chepRr{} runs per over, against \highRr{} at the highest-scoring ground (\highRrGround{}). Spin made up
+\chepSpinPct\% of its legal balls, the \chepSpinRank{} highest share (the highest was \spinPctMax\% in
+\spinPctMaxGround{}). At Chepauk, CSK's batters scored faster than visiting batters against pace
+(\chepCskPace{} against \chepVisPace{}) but slightly more slowly against spin (\chepCskSpin{} against
+\chepVisSpin{}). CSK therefore had no home advantage against spin on its own ground, which adds weight to the Q1b finding.
+
+% =====================================================================================================
+\section{Discussion}
+
+The results point to one priority for the auction. CSK's bowling was ahead of the league in every phase,
+and its batting deficit was largest, and most consistent across seasons, in the middle overs against spin.
+The deficit came from too few boundaries rather than too many dismissals, so the need is a batter who can
+attack spin in overs 7--15 without giving up his wicket, a profile that matters doubly at a slow,
+spin-heavy home ground. Table~\ref{tab:targets} and Fig.~\ref{fig:pool} give a starting shortlist from
+other teams. A death-over finisher is the second priority: CSK's best finisher ranked
+\deathCskBestRank{} of \deathPool{}, and its batting gap in the death overs was negative in two of the three
+seasons. Bowling needs are narrower: depth behind the two leading wicket-takers in each phase, since CSK's
+wickets came from fewer bowlers than other teams'.
+
+These findings describe where CSK lost ground, not which players CSK can buy. Availability, price,
+retention rules, age and fitness all sit outside the data and must be weighed by the franchise.
+
+\section{Limitations}
+
+Three seasons give modest samples for individual players, especially against one bowling type in one
+phase. The measures do not adjust for match situation: a batter's strike rate depends on wickets in hand
+and overs remaining, the resources that the Duckworth--Lewis method formalizes~\cite{duckworth1998}, and on
+the opposition and ground. The league comparison pools nine teams with different styles. Teams are
+assigned by each player's most recent team, so players who changed teams appear under their latest one.
+The with/without comparison is observational: a player may miss matches for reasons, such as injury or
+rotation, that also affect results. Finally, the pace-or-spin class is a property of the bowler, not of
+each delivery.
+
+\section{Conclusion}
+
+Using \nDeliveries{} deliveries from the 2024--2026 IPL seasons, we found that CSK's batting trailed the
+rest of the league in every phase, most in the middle overs, and that the middle-overs deficit came mainly
+against spin (\midGapSpin{} in strike rate) in every season, while CSK's bowling was ahead of the league in
+every phase. Batters who score fast against spin without frequent dismissals, and a reliable death-over
+finisher, are the clearest auction priorities. The dashboard makes each step of this reasoning available
+for inspection, with season filters, adjustable sample sizes and a stated finding for every question, and
+the static version can be shared as a single link~\cite{liveSite}.
+
+% =====================================================================================================
+% split the references evenly across both columns of the last page
+\IEEEtriggeratref{6}
+\begin{thebibliography}{00}
+\bibitem{liveSite} A.~Pathak, N.~Nagardona, and N.~R.~C. Nallamothu, ``Where is CSK losing ground? CSK
+auction report, IPL 2024--26.'' [Online]. Available:
+\url{https://adityapathak2004.github.io/csk-ipl-dashboard/}
+\bibitem{repo} A.~Pathak, N.~Nagardona, and N.~R.~C. Nallamothu, ``CSK IPL dashboard: Source code.''
+[Online]. Available: \url{https://github.com/AdityaPathak2004/csk-ipl-dashboard}
+\bibitem{cricsheet} S.~Rushe, ``Cricsheet: Indian Premier League ball-by-ball data.'' [Online].
+Available: \url{https://cricsheet.org/}
+\bibitem{cricketdata} CricketData.org, ``Cricket data API.'' [Online].
+Available: \url{https://cricketdata.org/}
+\bibitem{wilson1927} E.~B. Wilson, ``Probable inference, the law of succession, and statistical
+inference,'' \emph{J. Amer. Statist. Assoc.}, vol.~22, no.~158, pp.~209--212, 1927.
+\bibitem{agresti1998} A.~Agresti and B.~A. Coull, ``Approximate is better than `exact' for interval
+estimation of binomial proportions,'' \emph{Amer. Statistician}, vol.~52, no.~2, pp.~119--126, 1998.
+\bibitem{dash} Plotly, ``Dash: Data apps in Python.'' [Online]. Available: \url{https://dash.plotly.com/}
+\bibitem{plotly} Plotly Technologies Inc., ``Collaborative data science,'' Montr\'eal, QC, Canada, 2015.
+[Online]. Available: \url{https://plot.ly}
+\bibitem{mckinney2010} W.~McKinney, ``Data structures for statistical computing in Python,'' in
+\emph{Proc. 9th Python Sci. Conf. (SciPy)}, 2010, pp.~56--61.
+\bibitem{sqlite} SQLite Consortium, ``SQLite.'' [Online]. Available: \url{https://www.sqlite.org/}
+\bibitem{duckworth1998} F.~C. Duckworth and A.~J. Lewis, ``A fair method for resetting the target in
+interrupted one-day cricket matches,'' \emph{J. Oper. Res. Soc.}, vol.~49, no.~3, pp.~220--227, 1998.
+\end{thebibliography}
+
+\end{document}
