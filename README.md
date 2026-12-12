@@ -99,6 +99,7 @@ csk-ipl-dashboard/
 │   ├── make_report_assets.py   # writes generated/ (numbers, tables) and figures/
 │   ├── generated/
 │   └── figures/
+├── results/                # result tables, written by run_analysis.py
 ├── docs/screenshot.png
 └── .github/workflows/pages.yml
 ```
@@ -112,41 +113,12 @@ csk-ipl-dashboard/
 - "Rest of the league" adds together every ball the other 9 teams faced or bowled.
 - Outs count every dismissal except retired hurt, against the player who was out (run-outs included).
 - Team is the last team a player played for in 2024–26.
-
-## Changes (December 2026)
-
-Fixes
-- Blank chart on page load: Dash builds all the charts at the same time and Plotly Express is not
-  thread-safe, so the death-overs chart sometimes failed (error 500). Figure-building callbacks now
-  take turns (`one_at_a_time` in app.py).
-- One definition of "outs" everywhere (`BATTER_OUT` in queries.py). Tab 5 used to leave out run-outs
-  while Tab 2 counted them.
-- Tab 5's "gets out less often than average" filter no longer drops batters who were never dismissed.
-- Tab 1's note now says what the SQL does (all other teams' balls added together, not an average of
-  9 team rates).
-- Database: added missing bowling styles for Brijesh Sharma (right-arm medium), Yash Raj Punja and
-  Raghu Sharma (both right-arm legbreak). Their balls used to drop out of every pace/spin split.
-
-New
-- Tab 1b, middle overs vs spin.
-- Season picker on tabs 1b, 2, 3 and 5; picking one season lowers the minimum-balls slider to a
-  sensible default.
-- Win % with/without table: 95% likely ranges, a verdict column, and grey rows for small samples.
-- Redesign: report-style layout in the CSK colours (navy header, signature yellow for CSK's own
-  numbers, orange where CSK trail the league, cerulean where they lead), a summary of the findings
-  at the top (worked out from the data), bundled fonts, colour pairs checked for colour blindness,
-  and the ground chart redrawn as dots so the axis doesn't have to start at zero.
-- Header picture: CSK's batting gap in each of the 20 overs (orange below the line where CSK
-  scored slower than the league, cerulean above where faster), with the phase totals under it.
-- Tab bar stays at the top while scrolling, matching navy footer, favicon, and a preview image
-  when the link is shared.
-- A one-line takeaway at the top of every tab, worked out from the current season, slider and
-  filter settings.
-- Scatter charts place player names so they don't overlap (a name with no free spot moves to the
-  hover box; CSK names always stay), and chart titles and legends share one row.
-- Numbered tab badges, key numbers in bold in the summary, a two-column footer with a link to this
-  repository, and a short grow-in for the header strip (skipped if the device asks for less motion).
-- GitHub Pages version.
-
-`q.run()` fills in `season="2024-26"` and `phase="All"` when they are not passed, so older code that
-calls these queries still gets the same 2024–26 results.
+- "Gets out less often than average" keeps batters whose balls per dismissal is at least the league
+  average for the same overs and bowling type; batters who were never dismissed pass.
+- Win % with and without a player comes with a 95% Wilson interval. A difference counts as clear only when
+  the two intervals don't overlap, and players who missed fewer than 5 matches are greyed out as too few to judge.
+- The source data had no bowling style for three players, so we added them: Brijesh Sharma (right-arm
+  medium), Yash Raj Punja and Raghu Sharma (both right-arm legbreak). One delivery still has no bowler
+  type and is left out of the pace-versus-spin splits only.
+- Plotly Express is not thread-safe, so the dashboard builds its charts one at a time (`one_at_a_time` in
+  `app.py`); without this, charts could fail to load when several were drawn at once.
