@@ -1,11 +1,11 @@
 bowling_style_id,style_name,pace_or_spin
-1,Right-arm offbreak,spin
+1,Right-arm medium,pace
 2,Right-arm legbreak,spin
-3,Left-arm medium,pace
-4,Left-arm orthodox,spin
-5,Left-arm fast-medium,pace
-6,Right-arm fast-medium,pace
-7,Right-arm medium,pace
-8,Right-arm fast,pace
+3,Right-arm offbreak,spin
+4,Right-arm fast-medium,pace
+5,Right-arm fast,pace
+6,Left-arm orthodox,spin
+7,Left-arm fast-medium,pace
+8,Left-arm wrist-spin,spin
 9,Left-arm fast,pace
-10,Left-arm wrist-spin,spin
+10,Left-arm medium,pace

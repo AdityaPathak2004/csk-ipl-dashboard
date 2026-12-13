@@ -1,3 +1,5 @@
-dash==4.5.0
-pandas==3.1.1
-plotly==7.1.0
+# Python 3.9 or newer. Tested with Python 3.9 (pandas 2.3) and Python 3.13 (pandas 3.1).
+dash>=4.5,<5
+pandas>=2.3
+plotly>=7.1,<8
+matplotlib>=3.9

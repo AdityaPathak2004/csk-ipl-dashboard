@@ -2,7 +2,9 @@
 
 `ipl.db` is a SQLite database of every ball bowled in the IPL 2024, 2025 and 2026 seasons. Ball-by-ball records come from [Cricsheet](https://cricsheet.org); fixtures, squads and player bowling styles from [CricketData.org](https://cricketdata.org).
 
-The same tables are in `csv/`, one file per table, and the structure is in `schema.sql`. Run `python export_data.py` from the project folder to write them again from the database.
+The same tables are in `csv/`, one file per table, and the table definitions are in `schema.sql`. Run `python export_data.py` from the project folder to write them again from the database.
+
+The raw, non-normalized source files are in `raw/`, and `python build_database.py` rebuilds `ipl.db` from them.
 
 | Table | Rows | Contents |
 |---|---:|---|
@@ -13,9 +15,11 @@ The same tables are in `csv/`, one file per table, and the structure is in `sche
 | `bowling_styles` | 10 | Bowling styles, each classed as pace or spin. |
 | `players` | 312 | Every player who appeared in a playing XI. |
 | `matches` | 223 | One row per fixture. |
-| `lineups` | 5,241 | The playing XI of each team in each match. |
+| `lineups` | 5,241 | The playing XI of each team in each match, including the impact substitute. |
 | `innings` | 435 | One row per innings. |
 | `deliveries` | 51,901 | One row per ball bowled, including wides and no-balls. |
+| `delivery_extras` | 3,176 | Extras on a ball, one row per kind; a no-ball that also runs byes has two rows. |
+| `wickets` | 2,634 | One row per player dismissed. |
 
 Keys ending in `_id` link tables: for example `deliveries.bowler_id` is a `players.player_id`.
 
@@ -46,7 +50,7 @@ Grounds where matches were played.
 | Column | Type | Meaning |
 |---|---|---|
 | `venue_id` | INTEGER | Venue key |
-| `name` | TEXT | Ground name |
+| `name` | TEXT | Ground name, without the city |
 | `city` | TEXT | City |
 
 ## phases
@@ -77,9 +81,9 @@ Every player who appeared in a playing XI.
 | Column | Type | Meaning |
 |---|---|---|
 | `player_id` | INTEGER | Player key |
-| `full_name` | TEXT | Player's full name |
-| `cricsheet_name` | TEXT | Name as written in Cricsheet ball-by-ball data |
+| `full_name` | TEXT | Player's full name (CricketData.org) |
 | `cricsheet_id` | TEXT | Cricsheet player ID |
+| `cricsheet_name` | TEXT | Name as written in the Cricsheet ball-by-ball data |
 | `api_player_id` | TEXT | CricketData.org player ID |
 | `batting_hand` | TEXT | Right or Left |
 | `bowling_style_id` | INTEGER | Bowling style (bowling_styles); empty for players who do not bowl |
@@ -93,26 +97,30 @@ One row per fixture.
 | `match_id` | INTEGER | Match key |
 | `season_id` | INTEGER | Season (seasons) |
 | `api_match_id` | TEXT | CricketData.org match ID |
-| `cricsheet_id` | TEXT | Cricsheet match ID; empty when no ball-by-ball record exists |
+| `cricsheet_id` | TEXT | Cricsheet match ID; empty for the 4 fixtures with no ball-by-ball record |
 | `match_date` | TEXT | Date, YYYY-MM-DD |
-| `match_name` | TEXT | Fixture description |
+| `stage` | TEXT | League, Qualifier 1, Eliminator, Qualifier 2 or Final |
+| `match_number` | INTEGER | League match number; empty for play-offs |
 | `venue_id` | INTEGER | Ground (venues) |
 | `team1_id` | INTEGER | First team (teams) |
 | `team2_id` | INTEGER | Second team (teams) |
 | `toss_winner_id` | INTEGER | Team that won the toss (teams) |
 | `toss_decision` | TEXT | bat or field |
-| `winner_id` | INTEGER | Winning team (teams); empty for no result |
-| `result_text` | TEXT | Result as published |
+| `result` | TEXT | win, tie or no result |
+| `winner_id` | INTEGER | Winning team (teams); for a tie, the team that won the super over; empty for no result |
+| `win_by_runs` | INTEGER | Winning margin in runs, when the team batting first won |
+| `win_by_wickets` | INTEGER | Winning margin in wickets, when the team batting second won |
+| `method` | TEXT | D/L when the result was decided by the rain rule; otherwise empty |
 
 ## lineups
 
-The playing XI of each team in each match.
+The playing XI of each team in each match, including the impact substitute.
 
 | Column | Type | Meaning |
 |---|---|---|
 | `match_id` | INTEGER | Match (matches) |
-| `team_id` | INTEGER | Team the player played for (teams) |
 | `player_id` | INTEGER | Player (players) |
+| `team_id` | INTEGER | Team the player played for (teams) |
 
 ## innings
 
@@ -140,15 +148,30 @@ One row per ball bowled, including wides and no-balls.
 | `non_striker_id` | INTEGER | Batter at the other end (players) |
 | `bowler_id` | INTEGER | Bowler (players) |
 | `batter_runs` | INTEGER | Runs off the bat |
-| `extra_runs` | INTEGER | Extras on this ball |
-| `extra_type` | TEXT | wides, noballs, byes or legbyes; empty when there were no extras |
-| `is_wicket` | INTEGER | 1 if a player was out on this ball, else 0 |
-| `wicket_kind` | TEXT | How the player was out, e.g. caught, bowled, run out |
+
+## delivery_extras
+
+Extras on a ball, one row per kind; a no-ball that also runs byes has two rows.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `delivery_id` | INTEGER | Delivery (deliveries) |
+| `extra_type` | TEXT | wides, noballs, byes, legbyes or penalty |
+| `runs` | INTEGER | Runs of that kind |
+
+## wickets
+
+One row per player dismissed.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `delivery_id` | INTEGER | Delivery (deliveries) |
 | `player_out_id` | INTEGER | Player who was out (players); not always the batter on strike |
+| `kind` | TEXT | How the player was out, e.g. caught, bowled, run out |
 
 ## Views
 
 Saved queries in the database, used by every analysis so that each one counts a wide, a no-ball or a run-out the same way.
 
-- `v_balls`: Every delivery joined to its innings, match, season, venue, phase and the bowler's pace-or-spin class, with the per-ball flags the analysis uses: legal (not a wide or no-ball), faced (not a wide), total_runs, bowler_runs (runs charged to the bowler) and bowler_wkt (wicket credited to the bowler).
+- `v_balls`: Every delivery joined to its innings, match, season, venue, phase, extras, wicket and the bowler's pace-or-spin class, with the per-ball flags the analysis uses: legal (not a wide or no-ball), faced (not a wide), total_runs, bowler_runs (runs charged to the bowler) and bowler_wkt (wicket credited to the bowler).
 - `v_latest_team`: Each player's most recent team in 2024-26; the dashboard shows players under this team.

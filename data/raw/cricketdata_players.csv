@@ -1,0 +1,313 @@
+api_player_id,full_name,batting_hand,bowling_style,cricsheet_id
+c61d247d-7f77-452c-b495-2813a9cd0ac4,Virat Kohli,Right,Right-arm medium,ba607b88
+e5912efa-da10-4342-981c-f5ae32794672,Faf du Plessis,Right,Right-arm legbreak,3355b542
+88215ee9-ca67-48af-a3f0-6b38718bd830,Rajat Patidar,Right,Right-arm offbreak,c740ea83
+4ad2ef53-de91-4ac2-a50a-0cde29e69177,Glenn Maxwell,Right,Right-arm offbreak,b681e71e
+abe58090-e933-4888-8538-64f4611ee259,Cameron Green,Right,Right-arm fast-medium,eaa76d3c
+863fd5b5-b77f-4168-b514-79a88641c553,Anuj Rawat,Left,,c8f5f961
+b3d830d8-5349-407a-bc51-59f2d15a92de,Dinesh Karthik,Right,,c03f1114
+cb665f43-1f13-4ae8-acd9-8695ea5fbf9f,Karn Sharma,Left,Right-arm legbreak,119678fd
+2ff6091e-f412-422d-a5fe-3d8d1a3dd673,Alzarri Joseph,Right,Right-arm fast,b0946605
+8b6ba992-5dd2-4a46-9496-dcbc0468ae75,Mayank Dagar,Right,Left-arm orthodox,a457cfb5
+2a8d8640-2213-4cf6-ac7e-309d8b733e96,Mohammed Siraj,Right,Right-arm fast,2f49c897
+f061b5fc-cd70-480c-86aa-45c7828e739c,Yash Dayal,Right,Left-arm fast-medium,7210d461
+50b70c71-1535-41c0-87fd-c12883105ede,Ruturaj Gaikwad,Right,Right-arm offbreak,45a43fe2
+e6d28951-8524-43ca-95cf-9e73ae68bc12,Rachin Ravindra,Left,Left-arm orthodox,ba5e1069
+cdc2646c-1fe7-4bc2-b26e-42453f45a212,Ajinkya Rahane,Right,Right-arm medium,29e95537
+f75212f8-37fb-4cf0-8f37-d681b4cb66b2,Daryl Mitchell,Right,Right-arm medium,eade4650
+22ee45d8-0538-4e3e-a758-c515f9b86d11,Shivam Dube,Left,Right-arm medium,a4e37e47
+81b446e1-bfea-45a7-a15e-062b8157a323,Ravindra Jadeja,Left,Left-arm orthodox,fe93fd9d
+3ec5f8da-2054-4ebb-b9be-2668ddc45e66,Sameer Rizvi,Right,Right-arm offbreak,f89d3b11
+b6e7aa41-b0bb-4b0f-8f59-59f729283be5,MS Dhoni,Right,Right-arm medium,4a8a2e3b
+237a1ef2-1eae-4877-8b94-d20d84faf635,Deepak Chahar,Right,Right-arm fast-medium,23eeb873
+7e09eef0-d886-4997-b568-5fd4e0dfbbec,Maheesh Theekshana,Right,Right-arm offbreak,f24c6701
+f3876b65-0643-49df-9255-4a06dd3fa051,Tushar Deshpande,Left,Right-arm fast-medium,46a9bea1
+4a0a483d-de7f-4313-b2ed-8eceb3d8bb45,Mustafizur Rahman,Left,Left-arm fast-medium,0a8fce53
+08da6d78-2316-454b-a7f4-40479bdd9b27,David Warner,Left,Right-arm legbreak,dcce6f09
+6eaac800-13e7-4a07-8ee2-14acd04cc53f,Mitchell Marsh,Right,Right-arm fast-medium,3d8feaf8
+e5790c27-c428-4de8-82f7-d69a5452923e,Shai Hope,Right,,1fc6ef83
+a52b2d20-7c98-4238-9ba4-ec78419a5cc2,Rishabh Pant,Left,,919a3be2
+8d6ec562-42ab-4822-8096-c55eaccb01db,Ricky Bhui,Right,Right-arm legbreak,b63e358a
+de19a93e-06df-4597-9186-7a53c1613552,Tristan Stubbs,Right,Right-arm offbreak,85b3fab2
+670ae8ac-4fe9-4f0c-84ee-320b13039f34,Axar Patel,Left,Left-arm orthodox,2e171977
+3cf4bfc5-864d-4e42-b821-0bee29105210,Sumit Kumar,Right,Right-arm fast-medium,8998a68f
+8199e3da-acb4-4bac-ab02-47d7ca004ed2,Abishek Porel,Left,,ad3b6e95
+1e651cfb-57f1-48da-bf9d-83cbff1733d1,Kuldeep Yadav,Left,Left-arm wrist-spin,8d2c70ad
+8df6183b-1c95-46d2-85c0-e185792d03f1,Khaleel Ahmed,Right,Left-arm fast-medium,a2f46292
+0c3d24bb-a517-435f-8cc3-60e945327bb3,Ishant Sharma,Right,Right-arm fast-medium,5bb1a1c4
+607ff10c-5619-411d-a822-06ba28992230,Arshdeep Singh,Left,Left-arm fast-medium,244048f6
+05bb5069-68d9-422d-9676-ba5656672227,Shikhar Dhawan,Left,Right-arm offbreak,0a476045
+715107b5-0412-452b-aa0b-04394f7b1327,Jonny Bairstow,Right,Right-arm medium,abb83e27
+a15dfada-704c-42c3-9545-91c332ffca73,Prabhsimran Singh,Right,,9418198b
+45613012-5c4f-4a7a-a1c4-d9827939b2bf,Sam Curran,Left,Left-arm fast-medium,e94915e6
+e28de73b-f5df-49eb-bdf6-c50471319404,Jitesh Sharma,Right,,800d2d97
+d1c0a448-6ee6-473a-90a2-e6a486698a8a,Liam Livingstone,Right,Right-arm legbreak,50c6bc2b
+9d6cb002-6b9f-4795-a9bf-ea1a6e27ed08,Shashank Singh,Right,Right-arm medium,26989d80
+e3005322-b01a-4c58-9b26-a2ca150ad1d1,Harpreet Brar,Left,Left-arm orthodox,c05edf8e
+15bccb4f-8c3c-4da6-acd9-551782278bfd,Harshal Patel,Right,Right-arm fast-medium,f986ca1a
+a81da20a-e420-476a-baf6-204fc219dbdd,Kagiso Rabada,Left,Right-arm fast,e62dd25d
+d774adaf-78f0-4bf3-965e-8182c05b4517,Rahul Chahar,Right,Right-arm legbreak,2ed569a0
+2bf2258f-f35e-4831-884e-f88ef46968f5,Suyash Sharma,Right,Right-arm legbreak,9440ef41
+6db25d60-ff96-4d8d-8d22-dedeeb5ffa29,Philip Salt,Right,Right-arm offbreak,3d284ca3
+ef2e9c01-41f2-4349-a945-45d8b11dbd19,Sunil Narine,Left,Right-arm offbreak,9d430b40
+c3236037-6694-404a-8f01-9ad880564ea9,Venkatesh Iyer,Left,Right-arm medium,a24be938
+77791963-6c1b-4979-b07a-f910dee28cd9,Shreyas Iyer,Right,Right-arm legbreak,85ec8e33
+64360dd6-a8db-47ae-8837-638a5bbbaae6,Nitish Rana,Left,Right-arm offbreak,fb2d1dda
+3187d301-269d-4823-b895-66d652ddefca,Ramandeep Singh,Right,Right-arm medium,be24ead0
+11864f31-b766-4766-9cbc-5026015ace48,Rinku Singh,Left,Right-arm offbreak,0a509d6b
+effbb8f2-affa-4d18-93c5-285b243f88d0,Andre Russell,Right,Right-arm fast,bbd41817
+bceb7084-1dda-4d76-b691-43c5a29d39a7,Mitchell Starc,Left,Left-arm fast,3fb19989
+225ae9ea-dba6-456d-a64b-2dbd7476c8f0,Harshit Rana,Right,Right-arm fast-medium,77b1aa15
+702254aa-2764-4fe4-b28e-20336a0ab069,Varun Chakaravarthy,Right,Right-arm legbreak,5b7ab5a9
+d8826d0d-ef95-4dce-a47a-b09b97f49f07,T Natarajan,Left,Left-arm fast-medium,ce794613
+b2919aba-b8de-4844-bced-26b30bbe9c6d,Mayank Agarwal,Right,Right-arm offbreak,00ea847a
+83fe6ab6-d63c-420e-9416-a93d59a9a964,Abhishek Sharma,Left,Left-arm orthodox,f29185a1
+fb313a9a-0a14-499d-a8d1-7561bccea8cb,Rahul Tripathi,Right,Right-arm medium,77255a9e
+3fef81b0-c1e9-45eb-954f-519f3b33d640,Aiden Markram,Right,Right-arm offbreak,6a26221c
+7d662361-8f12-4a52-9a4b-01e8734bd31d,Heinrich Klaasen,Right,Right-arm offbreak,235c2bb6
+dd665f5d-04e8-436b-b376-8fd2a9b8bf8a,Abdul Samad,Right,Right-arm legbreak,8e514b4c
+8f4c667c-4bb2-4808-a77b-ebece70f4273,Shahbaz Ahmed,Left,Left-arm orthodox,f9e6e7ef
+d3c53885-7016-4228-8a20-1dd98214489d,Marco Jansen,Right,Left-arm fast,81c36ee9
+13b3d56e-0fba-4d31-a174-d211211404e2,Pat Cummins,Right,Right-arm fast,ded9240e
+3f3ecf51-8411-4046-9477-18c0fe3da6ac,Bhuvneshwar Kumar,Right,Right-arm fast-medium,2e81a32d
+c06c697c-9575-4bb0-b1f0-27a56a2f3898,Mayank Markande,Right,Right-arm legbreak,a9fd84fb
+a254feed-0d7c-4f04-a2ab-7bf9ceef156b,Yashasvi Jaiswal,Left,Right-arm legbreak,6c19c6e5
+7567e305-1b40-4eee-9290-e2fcb8804496,Jos Buttler,Right,,99b75528
+35ed1b20-38f3-4013-be2e-dc28ffbecfd6,Sanju Samson,Right,,a4cc73aa
+b51bb4e5-acdf-423b-abb3-7a1e6694d2c2,Riyan Parag,Right,Right-arm legbreak,04a418e8
+4269d64c-962d-4cd9-b2d2-1a62f51256b8,Shimron Hetmyer,Left,,48a1d7b7
+21d693c2-b4dd-4d24-b747-90dfc8357ef5,Dhruv Jurel,Right,,bcf325d2
+0068c9d8-be69-46b9-bbef-62c74e480781,Ravichandran Ashwin,Right,Right-arm offbreak,495d42a5
+3f18b02d-0e1a-49be-aec4-c2fc11503505,Sandeep Sharma,Right,Right-arm fast-medium,ce820073
+0d704a13-518a-40a7-bb93-0fc0d92af9e2,Yuzvendra Chahal,Right,Right-arm legbreak,57ee1fde
+332200ad-d1f8-4035-95c5-b33bd1c9a939,Avesh Khan,Right,Right-arm fast,eef2536f
+6004fd3f-2264-470d-b39f-340d530b19b3,Trent Boult,Right,Left-arm fast-medium,a818c1be
+3545d689-5166-440e-9eaf-1409e554a547,Nandre Burger,Left,Left-arm fast-medium,465aa633
+000f9f7c-cc24-4a85-8638-b013b0f4760e,Quinton de Kock,Left,,372455c4
+a034346c-b408-4d29-a0f0-8b12430be28e,KL Rahul,Right,,b17e2f24
+74c6584a-45a5-4781-a5e7-c0c9340da954,Devdutt Padikkal,Left,Right-arm offbreak,2c25d4f5
+151d6979-05d3-4c1f-ae30-0e58af0e8613,Ayush Badoni,Right,Right-arm offbreak,872b03f7
+47109b0d-51f0-4a49-931e-e31bf77e69f5,Deepak Hooda,Right,Right-arm offbreak,73ad96ed
+4e8ab9cd-c5af-430e-887b-d22bf74ad052,Nicholas Pooran,Left,Right-arm offbreak,3241e3fd
+11340697-6443-4c3e-ab27-d9d30ba95671,Marcus Stoinis,Right,Right-arm medium,d9273ee7
+81c09c1b-1b1d-4e87-9eaa-d7d0a89a6159,Krunal Pandya,Left,Left-arm orthodox,5b8c830e
+9a71201c-c377-45aa-a355-1af6d2c4bae3,Ravi Bishnoi,Right,Right-arm legbreak,df064e1a
+0a4bb087-ec55-4131-89a1-70f14153dbd9,Mohsin Khan,Left,Left-arm fast-medium,c33d8116
+77ba09b0-773a-4008-bed1-e4fd642cffc5,Naveen-ul-Haq,Right,Right-arm fast-medium,c0c411cb
+f291cb07-d04b-4f71-b9a0-ad1043b76c84,Yash Thakur,Right,Right-arm fast-medium,4b31f3a3
+3791ce5c-78b6-4f08-859a-838115287f40,Mohit Sharma,Right,Right-arm fast-medium,759ac88f
+200bb9d2-a3e4-43ac-8774-f3b3a5577ffc,Wriddhiman Saha,Right,,fe11caa6
+7263e990-a9e9-4829-8adf-760d18d1315c,Shubman Gill,Right,Right-arm offbreak,b4b99816
+79f582a1-f5ab-4d30-8f5f-b05d4143608c,Sai Sudharsan,Left,Right-arm legbreak,d5130a30
+7c341a4c-d3fa-4054-b95d-f75f94eee00c,Azmatullah Omarzai,Right,Right-arm fast-medium,8f6dd463
+2f50df2f-809d-44f9-b5be-ccb846515861,David Miller,Left,Right-arm offbreak,d67d5f00
+de60a340-5eb8-4160-861e-182aafd279c5,Vijay Shankar,Right,Right-arm medium,0994d0ae
+085d49b0-d5e5-4fc5-955b-39758a134545,Rahul Tewatia,Left,Right-arm legbreak,39a2dfa8
+f0687183-ad9a-44f7-9cbf-4f7eb0cbfb5a,Rashid Khan,Right,Right-arm legbreak,5f547c8b
+1985ba7d-1f0a-4d4f-98d2-3ea741309a1a,Umesh Yadav,Right,Right-arm fast,cc1e8c68
+7d6bbd6c-c5bb-4e1c-9374-aaa829e77611,Ravisrinivasan Sai Kishore,Left,Left-arm orthodox,c7a995d3
+0284af4f-d4eb-4894-bacc-a468c1020951,Spencer Johnson,Left,Left-arm fast,83c3e8e3
+fe5f4f96-c207-4e3f-b0d5-cebc74435448,Luke Wood,Left,Left-arm fast-medium,65b6943c
+9ae68636-48d9-488f-8adc-e62a19815d85,Ishan Kishan,Left,,752f7486
+03bda674-3916-4d64-952e-00a6c19c01e1,Rohit Sharma,Right,Right-arm offbreak,740742ef
+71add5ac-55f9-4eb7-9e0c-d51208ae20c0,Naman Dhir,Right,Right-arm offbreak,fffa744b
+14a56d48-499a-4b03-aa0f-bd3f592e9d94,Dewald Brevis,Right,Right-arm legbreak,844e79d1
+aefd9074-da5a-408d-94f1-3be0e79d3b82,Tilak Varma,Left,Right-arm offbreak,b0482a1d
+69718248-2a3a-45d4-9a2a-6f4dfc6942a5,Tim David,Right,Right-arm offbreak,f1f99156
+a90b2371-5c53-4c29-a382-9b52d40a7548,Hardik Pandya,Right,Right-arm fast-medium,dbe50b21
+dd632169-52e3-4327-830e-dc5a9d18faa5,Gerald Coetzee,Right,Right-arm fast,3204c99f
+6ff54380-820f-48d1-bee7-58378d9e8138,Shams Mulani,Left,Left-arm orthodox,9d704f6f
+f236dae0-e7df-4084-a9b1-1bc3c7793f60,Piyush Chawla,Left,Right-arm legbreak,98ae73b1
+6602d875-cf56-46a3-866c-de80aaa006bc,Jasprit Bumrah,Right,Right-arm fast,462411b3
+e94fee21-b257-43b8-b9e0-1073dde8f154,Mahipal Lomror,Left,Left-arm orthodox,da934ee8
+d59bfc6b-bf4c-4a23-aa82-954911b0973d,Matheesha Pathirana,Right,Right-arm fast,64839cb3
+b367db88-a73e-445f-8cdd-3f6335617b07,Umran Malik,Right,Right-arm fast,81c08fa3
+d6720897-e81d-4703-bf33-d2b60c973d30,Travis Head,Left,Right-arm offbreak,12b610c2
+f589d2a9-4e44-464d-9741-e224354a1370,Jaydev Unadkat,Right,Left-arm fast-medium,1e66c162
+fa7d13ce-f737-4c8f-bf2c-e6f7b9968940,Kwena Maphaka,Left,Left-arm fast-medium,107c26fb
+7fd4fa20-bc49-4337-ae8a-540b67cb011d,Romario Shepherd,Right,Right-arm fast-medium,c5aef772
+a8c7ce67-5862-4acb-9297-97eafd0ea3d5,Anrich Nortje,Right,Right-arm fast,acdc62f5
+116e2bfb-6a97-4221-8006-8e7da70b0715,Mukesh Kumar,Right,Right-arm fast-medium,2cffab74
+eff809fc-9841-4825-a89f-381db15ad0a2,Vijaykumar Vyshak,Right,Right-arm medium,54e52590
+2958faf6-f7d1-4150-aa9e-e261a629ba0d,Anukul Roy,Left,Left-arm orthodox,e4cdf230
+3c89df94-f39c-4c51-8e64-441c73c32c78,Angkrish Raghuvanshi,Right,Right-arm offbreak,d7017798
+95bbca5a-f097-43dc-9a47-bdb85f02fb1a,Mayank Yadav,Right,Right-arm fast,b1ad996b
+63075eff-1f66-4bf7-923f-5f92ee123283,Manimaran Siddharth,Right,Left-arm orthodox,cf0ccafa
+309d3ffd-3d06-460d-9427-c559a604d471,Washington Sundar,Left,Right-arm offbreak,f19ccfad
+3cbc5a08-62af-4ca5-b709-c7712db6e8b6,Noor Ahmad,Right,Left-arm wrist-spin,efc04be7
+29c70b54-732c-4439-9232-8d3a0a53a36c,Darshan Nalkande,Right,Right-arm fast-medium,cd8d2859
+a1f7a1f3-f19c-43d2-bcd7-b4bae22f5842,Rasikh Salam Dar,Right,Right-arm fast-medium,b8527c3d
+9ded3a8d-3008-40f1-a18c-483af090aab8,Prithvi Shaw,Right,Right-arm offbreak,8b3e9c7c
+14a39be7-af93-4431-8f96-c5d78bf616e9,Akash Madhwal,Right,Right-arm fast-medium,4bd09374
+c6442879-0071-438a-a48e-4eb9c549ec13,Shubham Dubey,Left,Right-arm offbreak,6b2ff18f
+7e9dc8b1-c44c-44f1-8663-cc42bad7709b,Reece Topley,Right,Left-arm fast-medium,8db7f47f
+82de5824-b29b-4737-9e9d-44f5796ef227,Vaibhav Arora,Right,Right-arm fast-medium,7c3b3b78
+a46cfa8b-96ae-4fb1-9499-65b8ce7e9634,Kane Williamson,Right,Right-arm offbreak,d027ba9f
+3a93bfb5-1fd1-4342-99f1-397161de9d10,Sikandar Raza,Right,Right-arm offbreak,26d041c4
+cd5a9124-db0b-4cf8-b541-4f8830e02c0c,Ashutosh Sharma,Right,Right-arm medium,84d9c311
+dc2f7f59-ce15-48aa-b7d9-793314961076,Mukesh Choudhary,Left,Left-arm fast-medium,765a4731
+9f06f450-c300-4b49-9359-7876f492f686,Moeen Ali,Left,Right-arm offbreak,bb351c23
+5bf98798-b2b0-47d2-b799-5307c0fd4936,Nitish Kumar Reddy,Right,Right-arm fast-medium,aad0c365
+c0da8d4d-5c30-4cfa-9c20-0340f6752e0b,Himanshu Sharma,Right,Right-arm legbreak,52294a79
+355811ac-5b5e-4e55-9e8c-2b29e7950418,Saurav Chauhan,Left,Right-arm offbreak,9e7225b0
+8c579447-bfbd-4cf6-a283-db4dc1d5ac33,Suryakumar Yadav,Right,Right-arm offbreak,271f83cd
+e4e9ba08-61cf-45d7-90cd-ec7c1a1b3ff2,Mohammad Nabi,Right,Right-arm offbreak,62af8546
+10fb13e1-bd0a-4ddf-9d25-a49f9317b4c5,Lalit Yadav,Right,Right-arm offbreak,ad427b5c
+8b30fc91-1c7d-4fc9-899c-c795614a42a9,Kumar Kushagra,Right,,57ca01b3
+3f32aaf6-2d91-44ad-b14a-145a55ab5b3d,Jhye Richardson,Right,Right-arm fast,1ee08e9a
+dcf39759-8370-4151-a87e-b4a73d2103aa,Sharath BR,Right,,c2dd89ea
+c1257351-51ca-446f-b7f5-01fe92e75076,Shardul Thakur,Right,Right-arm fast-medium,1abb78f8
+97e9fec3-81bd-4018-a803-422c7d6d53aa,Keshav Maharaj,Right,Left-arm orthodox,0b60eb09
+b43c2877-2cb4-41f5-951d-bc006eb4f6c0,Kuldeep Sen,Right,Right-arm fast,2e78f685
+b48e91c6-bbc9-40d9-be6e-d48d4d040dd6,Matthew Wade,Left,,afa7e784
+c8299338-660f-4870-a9bc-57359242411c,Abhinav Manohar,Right,Right-arm legbreak,0890552f
+d0f69230-16e0-4a79-92aa-f9f7c588d5d3,Shahrukh Khan,Right,Right-arm offbreak,7dcb9bc9
+c510fbe6-8a16-47e4-ab60-0965720241af,Will Jacks,Right,Right-arm offbreak,9caf69a1
+96b0aa6a-d886-4c50-a968-63e5ec31ed0d,Akash Deep,Right,Right-arm fast-medium,0a67aec0
+b65be7fe-33cd-41d1-b601-31f25b4f72a4,Shreyas Gopal,Right,Right-arm legbreak,7a8bd078
+09ca2fcc-1a5a-4f35-80f4-4ef9bc2b2f64,Arshad Khan,Left,Left-arm medium,12314277
+17d274f9-aacf-4c47-80b4-4f60ffe8dbe9,Jake Fraser-McGurk,Right,Right-arm legbreak,9b6e1b3f
+ae028205-72ab-445a-a6e1-addf52de00c2,Atharva Taide,Left,Left-arm orthodox,1ac746c8
+fadc549d-a692-48eb-ab3b-8bde97274790,Tanush Kotian,Right,Right-arm offbreak,5724e517
+c699ec2b-a5f6-4ee0-a42d-79391b65b293,Rovman Powell,Right,Right-arm fast-medium,650d5e49
+2a90b6a9-ac87-49d2-947a-db688f5fcb4c,Shamar Joseph,Left,Right-arm fast,97290faf
+604d7c88-4f5d-40d9-b08b-330420964d87,Lockie Ferguson,Right,Right-arm fast,2f9d0389
+53ed819c-4137-4f9e-809c-a15c53237d05,Sandeep Warrier,Right,Right-arm fast-medium,cdc6bdba
+347b673e-6aac-4f03-bcfe-3b988347b345,Rilee Rossouw,Left,Right-arm offbreak,cad00a4d
+9b7ee560-6928-4c65-9975-6c4a34fa7947,Harpreet Singh Bhatia,Left,Right-arm medium,28c78fb3
+36e929d1-32f1-4d41-96c2-7df1364d0bab,Matt Henry,Right,Right-arm fast-medium,e84ac20c
+70ac103d-2864-4ccf-8248-266c644cf96c,Suyash Prabhudessai,Right,Right-arm medium,9385de2e
+eb911b3b-10b3-40f8-9294-e63ba030af83,Nuwan Thushara,Right,Right-arm fast-medium,ee1b6c27
+9713a0a1-b885-4221-9812-23b0b73c6657,Nehal Wadhera,Left,Right-arm legbreak,d1a60072
+41f91a34-8989-4b88-96b9-9fbbe725776f,Swapnil Singh,Right,Left-arm orthodox,983f2f61
+75fb3972-0436-40ee-bf45-73b1dba7b53e,Dushmantha Chameera,Right,Right-arm fast,327b58d3
+915fed39-1b6a-4bb0-b7ef-88ee2f4152fd,Lizaad Williams,Left,Right-arm fast-medium,a1d95bd8
+895602b4-0219-4288-b6c5-49feb7bec846,Amit Mishra,Right,Right-arm legbreak,6b19d823
+42718b9d-5419-4fa2-8f55-6ce96fe9d2db,Anmolpreet Singh,Right,Right-arm offbreak,1399b39c
+eaea0d44-195d-49c6-b76b-987e8d1af290,Arshin Kulkarni,Right,Right-arm fast-medium,2d140b79
+7ee6e644-86fd-4a5b-b332-66a29b34283d,Ashton Turner,Right,Right-arm offbreak,ff1e12a0
+20714983-3599-4147-8810-cae1f0f4dd34,Richard Gleeson,Right,Right-arm fast-medium,402f8494
+306f6b88-0442-476a-be55-1500b3441051,Manish Pandey,Right,Right-arm medium,93b4fc78
+c57237c9-a432-4ece-a56b-eac190b45919,Manav Suthar,Left,Left-arm orthodox,025c4400
+9a057014-ba0b-4c93-a68c-9f4f8a7e67bc,Joshua Little,Right,Left-arm fast-medium,9061a703
+60610403-b20d-41b5-a1f9-ca5981d192e1,Simarjeet Singh,Right,Right-arm fast-medium,30df8c66
+16ec245b-022d-4104-bd8f-ccc780428390,Mitchell Santner,Left,Left-arm orthodox,e4a0deae
+2518d07c-55ea-416d-99d8-e847cba97ea2,Yudhvir Singh Charak,Right,Right-arm fast-medium,4885bbe6
+621c0c1d-5c23-41dc-8d1a-f0dbe60f764f,Sanvir Singh,Right,Right-arm medium,b0f2baf4
+cbe808da-727a-4d9c-b3be-6eb431217483,Anshul Kamboj,Right,Right-arm fast-medium,fcc21ace
+2b031c1b-6980-49b6-9565-212fbe07ded3,Gulbadin Naib,Right,Right-arm fast-medium,9f77963a
+3f9ced2d-d71a-4478-93db-d7260c7145ee,Donovan Ferreira,Right,Right-arm offbreak,f0af99a7
+a787dea1-e26b-47da-93eb-282ca027d969,Krishnappa Gowtham,Right,Right-arm offbreak,90de905a
+1ab26761-b7c1-4b99-a1d1-d1b2ac97825d,Vijayakanth Viyaskanth,Right,Right-arm legbreak,03a83c50
+723fa87f-ca5b-459f-8644-d98f8ed9e806,Vidhwath Kaverappa,Right,Right-arm fast-medium,d4d929b0
+ff17824f-0e1c-4eb7-acd3-8b5d116934bc,Kartik Tyagi,Right,Right-arm fast,5d2eea49
+58cd4af5-3c85-4bf0-94fd-25fe051c9845,Tom Kohler-Cadmore,Right,Right-arm offbreak,f836b33d
+6731db45-8132-49c6-8fcb-f59258d15082,Nathan Ellis,Right,Right-arm fast-medium,9eb1455b
+6ceed869-d2b7-4707-b6fd-cb84419cda12,Arjun Tendulkar,Left,Left-arm fast-medium,44aac2f0
+f8bab7de-7c53-4ab5-ba38-c30641834b8f,Shivam Singh,Right,Right-arm offbreak,e1d9ae9c
+0cd26e8a-357c-49b2-8e4d-4335f05ba8c0,Rishi Dhawan,Right,Right-arm fast-medium,26a85969
+00fee12c-63aa-43ed-a1ed-cd156a2e26bc,Rahmanullah Gurbaz,Right,Right-arm medium,0bacade8
+2190c28d-1712-4fd2-ae44-9ac54319fc21,Josh Hazlewood,Left,Right-arm fast-medium,03806cf8
+1971093d-b87b-43db-8b1d-b2dcc8e68617,Adam Zampa,Right,Right-arm legbreak,14f96089
+196f622e-e1ae-4962-95b5-81324e26c5fe,Aniket Verma,Right,Right-arm medium,a3b0600d
+11d06633-aa20-469c-8fbb-676a1ae33eed,Mohammed Shami,Right,Right-arm fast,8cf9814c
+92045c02-25e9-4980-a58f-daedd067d1ce,Fazalhaq Farooqi,Right,Left-arm fast-medium,e9c7f0d0
+19758cd7-4cce-47d8-b1fe-5975609de802,Jofra Archer,Right,Right-arm fast,5574750c
+0e2b638b-e356-41bf-b986-f0f0f84bad38,Vignesh Puthur,Right,Left-arm wrist-spin,1e030637
+a6686871-5bcd-4aae-8bfc-8298f878b6a9,Ryan Rickelton,Left,,e66732f8
+21ffa053-b03d-4270-a49f-d3e2db9dfde7,Robin Minz,Left,Right-arm offbreak,bafd0398
+9f98de11-7764-4394-93e3-89f8c05ad378,Satyanarayana Raju,Right,Right-arm fast-medium,c27b5a0e
+93eaaabd-7529-44cb-a8c7-52acd30ea54e,Digvesh Singh Rathi,Right,Right-arm legbreak,13fc5c6d
+a67a5fef-c1d6-4264-a6a6-c1984489bd36,Prince Yadav,Right,Right-arm fast,80b2fb19
+6d4e7d4a-4fae-4958-bc15-a063c09508eb,Vipraj Nigam,Right,Right-arm legbreak,5ffc0565
+4ff68cf3-d3a7-489f-bf37-4ac233f41a15,Priyansh Arya,Left,Right-arm offbreak,b5797845
+c510dc77-7e6b-482c-a96d-73ef9398e969,Suryansh Shedge,Right,Right-arm fast-medium,970ddd24
+c978ce48-495b-4773-89c9-8a64d0257896,Sherfane Rutherford,Left,Right-arm fast-medium,d014d5ac
+99eb6b5c-379f-46da-bab7-dc8fd31ba435,Prasidh Krishna,Right,Right-arm fast,85e0cf10
+ba4ba8aa-3ebb-431a-83a9-a78844a68e26,Wanindu Hasaranga,Right,Right-arm legbreak,a97c8ec2
+c8864ac7-af66-4719-8100-9dd9fd7e60f3,Mujeeb Ur Rahman,Right,Right-arm offbreak,7d92277a
+51f121da-1a68-418b-9df9-cf39d75219c6,Wiaan Mulder,Right,Right-arm medium,c96f6ac5
+f183c67e-0b7c-44e5-8ab7-fe1e0be672f3,Zeeshan Ansari,Right,Right-arm legbreak,36619795
+8823100c-e5d1-4dcb-aae3-8c37561fd9f7,Kumar Kartikeya,Right,Left-arm wrist-spin,f6d8a7ab
+9d8be8e7-4218-400f-919a-211415490575,Jamie Overton,Right,Right-arm fast,59559bc2
+af485f9b-d446-41ab-a644-f1a69f0eb600,Ashwani Kumar,Left,Left-arm fast-medium,d45c29b1
+b4cc5506-212f-4d6b-825d-8ec89e1e084a,Kamindu Mendis,Left,Right-arm offbreak,08548b13
+b64ccf20-292a-4834-b3d7-9de55187f44a,Raj Bawa,Left,Right-arm fast-medium,ba6b2f91
+eac0032b-055a-497b-9d4e-f54008414515,Devon Conway,Left,Right-arm medium,df5a6881
+3df5944d-dcc5-41fd-aec1-060b4c513536,Kulwant Khejroliya,Left,Left-arm fast-medium,fa2f1dde
+0528c7f4-51e4-44d9-b723-cc9eac02a955,Himmat Singh,Right,Right-arm offbreak,ebcfef83
+7aa19b4a-48ef-4d17-bef7-1e71f7829cb5,Eshan Malinga,Left,Right-arm fast-medium,5750bcb4
+367b54a9-80a5-40f6-bed6-086bbcd90899,Karun Nair,Right,Right-arm offbreak,944533a5
+4f95ebbb-226b-4bef-bd2c-02daec890ba4,Shaik Rasheed,Right,Right-arm legbreak,cbf58a86
+c040878f-3995-444c-a0f2-10a456f6c84d,Josh Inglis,Right,,989889ff
+cba19be9-7aec-4083-ba61-26f0aee31721,Xavier Bartlett,Right,Right-arm fast-medium,3b53243a
+1989ac7c-a6cb-4171-bc83-16a2323d2fe8,Manoj Bhandage,Left,Right-arm fast-medium,e96801ea
+0f5502aa-40c8-43c6-a38f-1496000bd5b6,Vaibhav Sooryavanshi,Left,Left-arm orthodox,470f446b
+679f3d10-ac62-4f5b-89b2-7010935b9985,Ayush Mhatre,Right,Right-arm offbreak,b2b4f545
+a25036dd-87e6-4038-b98f-b2f20ea6fb06,Chetan Sakariya,Left,Left-arm fast-medium,2cdce1be
+f1dea685-fa68-4339-b582-ba70839e5ca9,Corbin Bosch,Right,Right-arm fast-medium,172dff15
+d8b0e01b-b754-432b-80a4-551e8c7ec8ca,Jacob Bethell,Left,Left-arm orthodox,3c55c703
+0fcca9ea-bd04-40ec-92d0-3b91e249fad6,Karim Janat,Right,Right-arm fast-medium,62175638
+a1782393-3479-4caa-9c27-79cb87df9abc,Lungi Ngidi,Right,Right-arm fast,f834dcfc
+259051b9-d5c9-42f7-9b49-20dc69efdab8,Kunal Singh Rathore,Left,Right-arm offbreak,e3851766
+865326f2-3524-478d-9816-5d43158edc7d,Akash Singh,Right,Right-arm legbreak,b483905d
+97516c64-d681-4705-9f26-be5b74a0f5a8,Sachin Baby,Left,Right-arm offbreak,dc9dd038
+34ae4dde-3ec7-48a7-a2c1-d4e55122ff68,Urvil Patel,Right,,cf59b3f0
+a3f40660-ccd6-4360-81ac-237f7fe09926,Madhav Tiwari,Right,Right-arm medium,fb5f69e4
+9c777389-34c2-4c49-a2c6-37a2b5082705,Mitchell Owen,Right,Right-arm medium,f2c936d7
+b4b5b1fa-6913-44b1-acdd-084f1f4ed66e,William ORourke,Right,Right-arm fast-medium,cb9b8664
+cc7c9a0b-b6ac-4109-84c8-dd9b1704308f,Harsh Dubey,Left,Left-arm orthodox,25228673
+11beb0e3-9594-4304-b770-9f65b52a5ff9,Praveen Dubey,Right,Right-arm legbreak,ed5a5510
+07539c60-7dae-424d-96e8-288086db289d,Sediqullah Atal,Left,,3c28853f
+5673ee27-bf33-44b8-8973-41fd37923fed,Kyle Jamieson,Right,Right-arm fast-medium,68c56d09
+b7f8b3f5-1759-43fe-914f-d9dc7f4269e2,Matthew Breetzke,Right,,35f173a0
+9d412bea-6a7e-4655-8c8b-68f2d9900d98,Musheer Khan,Right,Left-arm orthodox,d621b427
+d17bb85d-cb7c-416b-8563-613c4eb543f9,Kusal Mendis,Right,,5d1e7582
+80c06194-6b4e-44a3-978f-ddacb33a95bb,Salil Arora,Right,,d7423da1
+7cb23ef6-2cd5-4aeb-9047-a5054d220f98,David Payne,Right,Left-arm fast-medium,6c79c098
+6e05cbea-6a4b-42ef-8e2e-b44e4b434c2f,Jacob Duffy,Right,Right-arm fast-medium,dadbdb68
+849877f5-7704-4cad-b1ba-9e0b33aed35e,Abhinandan Singh,Right,Right-arm fast-medium,82c10dac
+08924d57-b4d3-4ed0-903d-087a8384be12,Finn Allen,Right,,bf74b130
+50e38c9d-bf39-44b8-b5e6-0c9f36b8cbdf,Blessing Muzarabani,Right,Right-arm fast-medium,449f4e3c
+01966983-b69f-4523-9377-11b5c190715f,AM Ghazanfar,Right,Right-arm offbreak,9ca68676
+b55e1386-231c-4d40-9f6a-4d5a9512079c,Matthew Short,Right,Right-arm offbreak,a90e53ec
+ec1b806b-de33-4b79-b3ba-8a5ad78df163,Sarfaraz Khan,Right,Right-arm legbreak,f088b960
+a9897a50-1497-4912-8899-e67898f87f82,Kartik Sharma,Right,Right-arm offbreak,7b679de5
+a0093df7-878e-43b7-a073-8db294d9760c,Brijesh Sharma,,,133bbd61
+9e6fa482-3ad3-4831-b05d-4fed2510cdf5,Glenn Phillips,Right,Right-arm offbreak,9a46c4e5
+4b661541-36cf-4dbe-96f0-3d58f971a2a9,Ashok Sharma,Right,Right-arm fast-medium,50c09020
+615b1dc1-8f64-4e26-90c4-04999321fd52,Cooper Connolly,Left,Left-arm orthodox,fe366f34
+5f2406ef-f96e-4f60-8529-71d2987ff4e3,Mukul Choudhary,Right,,1c84109e
+bbbf3b4e-dbc3-4f2a-986d-1a0227ea5a06,Pathum Nissanka,Right,,8ee36b18
+80c68f84-9ddf-4f6d-9672-9b21d51fd44e,Shivang Kumar,Right,Left-arm orthodox,7b44eb3e
+fb46a43c-3deb-489d-8641-5d1744dfbf81,Prashant Veer,Left,Left-arm orthodox,e148e6bd
+80193c8f-687d-47c3-a7e9-b098a83c7812,Navdeep Saini,Right,Right-arm fast,21d4e29b
+7d053d4e-a735-4c96-bb98-4098dee523df,Akeal Hosein,Left,Left-arm orthodox,4d7f517e
+c553c840-d84c-4a9f-a714-406ffe44f1e9,Gurjapneet Singh,Right,Left-arm fast-medium,cc61ee8f
+8fabee3c-244c-4ead-8f96-2ec79540d33f,Auqib Nabi,Right,Right-arm fast-medium,7c3c0337
+b75a495d-c399-44ca-b50a-3a9bb8ebdc2c,George Linde,Left,Left-arm orthodox,e5437608
+02247315-1e19-4e52-b800-5f39efaf3839,Sakib Hussain,Right,Right-arm fast-medium,280fff14
+8f631eea-fa55-4296-b7cb-4f51e8ee2c98,Praful Hinge,Right,Right-arm fast-medium,ece7b6b3
+6346e651-446e-4233-90a2-ae651cbcd75a,Lhuan-dre Pretorius,Left,,60aa2db3
+3c0410d4-dd88-4964-a176-e43c5d622e58,Mayank Rawat,Right,Right-arm offbreak,2b801189
+812fc568-a932-4f29-a1c4-b7c929e6a248,Tim Seifert,Right,,4663bd23
+cdacd831-24fc-4aa3-94c5-0882bfaec018,Yash Raj Punja,Left,,02dfebbe
+0b4a79ad-eeac-4c0f-9682-b20c10d677d1,Danish Malewar,Right,Right-arm legbreak,9e6032fa
+ffc415c7-1f04-45c8-9b69-68721b56ac9f,Krish Bhagat,Right,Right-arm fast-medium,e48a4814
+37934643-4b66-4878-83e8-06e836515b31,Dilshan Madushanka,Right,Left-arm fast-medium,de7d833e
+f8e6accd-6b73-4869-93a6-d45519a361f0,Jason Holder,Right,Right-arm fast-medium,0f721006
+ba18ea55-4d65-4514-b8da-c3cc1fc286ce,Sahil Parakh,Left,Right-arm legbreak,926c7443
+9f2db0cf-2b7a-4722-9134-211f612102b9,Dasun Shanaka,Right,Right-arm medium,3ff033bb
+209404f5-0d11-4118-a9d8-086bedcfba2f,Raghu Sharma,Right,,5b615e7c
+f63eb69e-f17e-4d88-bf2b-d91af645c52c,Ramakrishna Ghosh,Right,Right-arm fast-medium,dee07622
+e3686ffa-fc7e-4cd0-ad49-7c355ab6691d,Smaran Ravichandran,Left,Right-arm offbreak,c1e53c3f
+3a51a030-8cac-42c7-8a47-e32fd1bcedd4,Nishant Sindhu,Left,Left-arm orthodox,3cea23da
+596d5a37-cb81-417c-b367-8dd0a281431c,Akshat Raghuwanshi,Right,Right-arm offbreak,d8d67045
+388b664b-de80-4290-ab82-420873293b91,Ben Dwarshuis,Left,Left-arm fast-medium,e1b9f3a9
+fbde22e3-60f9-4f4c-b26a-fad73644cbee,Saurabh Dubey,Right,Left-arm fast-medium,11061889
+e08d06c3-c7ef-4f44-9152-07023efb020c,Vishnu Vinod,Right,,0494fa6e
+4c28bf05-bf2a-4a3e-bed4-c5bdf4fcd01b,Ravi Singh,Left,Right-arm legbreak,548516a6
+f49539fc-c565-4779-83c1-df3dfdaae171,Adam Milne,Right,Right-arm fast,350bb1b1
+c4d4fc79-efb2-4e26-a575-94c6fc419bf9,Tripurana Vijay,Right,Right-arm offbreak,51ec3919
+fd2ee2dd-5051-4ced-baac-4c5a14253c6f,Sushant Mishra,Left,Left-arm fast-medium,92500ad5
+c8108a73-20ef-4bd6-a211-416b8f535693,Tejasvi Dahiya,Right,Right-arm offbreak,f12fe2a1

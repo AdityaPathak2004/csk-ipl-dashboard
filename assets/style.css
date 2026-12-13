@@ -225,7 +225,7 @@ body {
 .csk-tabs .tab:focus-visible { outline: 2px solid var(--cerulean); outline-offset: -2px; }
 
 /* question numbers as small badges in front of each tab name; the selected one turns yellow */
-.csk-tabs .tab::before, .tabbar button::before {
+.csk-tabs .tab::before, .tabbar label::before {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -242,16 +242,16 @@ body {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.csk-tabs .tab.tab--selected::before, .tabbar button[aria-selected="true"]::before {
+.csk-tabs .tab.tab--selected::before {
   background: var(--yellow);
   border-color: var(--yellow);
 }
-.csk-tabs .tab:nth-child(1)::before, .tabbar button:nth-child(1)::before { content: "1"; }
-.csk-tabs .tab:nth-child(2)::before, .tabbar button:nth-child(2)::before { content: "1b"; }
-.csk-tabs .tab:nth-child(3)::before, .tabbar button:nth-child(3)::before { content: "2"; }
-.csk-tabs .tab:nth-child(4)::before, .tabbar button:nth-child(4)::before { content: "3"; }
-.csk-tabs .tab:nth-child(5)::before, .tabbar button:nth-child(5)::before { content: "4"; }
-.csk-tabs .tab:nth-child(6)::before, .tabbar button:nth-child(6)::before { content: "5"; }
+.csk-tabs .tab:nth-child(1)::before, .tabbar label:nth-child(1)::before { content: "1"; }
+.csk-tabs .tab:nth-child(2)::before, .tabbar label:nth-child(2)::before { content: "1b"; }
+.csk-tabs .tab:nth-child(3)::before, .tabbar label:nth-child(3)::before { content: "2"; }
+.csk-tabs .tab:nth-child(4)::before, .tabbar label:nth-child(4)::before { content: "3"; }
+.csk-tabs .tab:nth-child(5)::before, .tabbar label:nth-child(5)::before { content: "4"; }
+.csk-tabs .tab:nth-child(6)::before, .tabbar label:nth-child(6)::before { content: "5"; }
 
 /* ---------- each tab ---------- */
 .section { padding: 34px 0 8px; }
@@ -361,7 +361,12 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
   .controls { gap: 14px; padding: 12px; }
 }
 
-/* ---------- GitHub Pages version (static_site/): its own tab bar, controls and tables ---------- */
+/* ---------- GitHub Pages version (static_site/): its own tab bar, controls and tables ----------
+   No JavaScript: the tabs and choices are radio buttons, and CSS rules written by static_site/build.py show
+   the panel and the chart/table version that match what is checked. Hidden versions keep their full width
+   (only their height is collapsed) so each chart is drawn at the right size. */
+.static-tabs { position: relative; }
+.tab-radio { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .tabbar {
   position: sticky;
   top: 0;
@@ -373,71 +378,39 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
   overflow-x: auto;
   scrollbar-width: none;
 }
-.tabbar button {
+.tabbar label {
   display: inline-flex;
   align-items: center;
   flex: 1 0 auto;
-  appearance: none;
   padding: 16px 12px 12px;
-  background: none;
-  border: 0;
   border-bottom: 4px solid transparent;
   font: 500 14px/1.3 var(--sans);
   color: var(--ink-2);
-  text-align: left;
   white-space: nowrap;
   cursor: pointer;
 }
-.tabbar button:hover { color: var(--navy); }
-.tabbar button[aria-selected="true"] { color: var(--navy); font-weight: 600; border-bottom-color: var(--yellow); }
-.tabbar button:focus-visible { outline: 2px solid var(--cerulean); outline-offset: -2px; }
-
-.static .graph { min-height: 400px; }
-.static .graph:empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.static .graph:empty::before { content: "Loading chart\2026"; font-size: 13px; color: var(--ink-2); }
-.static select {
-  appearance: none;
-  min-width: 150px;
-  padding: 8px 36px 8px 12px;
-  font: 15px var(--sans);
-  color: var(--ink);
-  background: #FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231D418C' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  cursor: pointer;
-}
-.static select:focus-visible { outline: 2px solid var(--cerulean); outline-offset: 1px; }
-
-.slider { display: flex; align-items: flex-start; gap: 14px; }
-.slider-track { position: relative; flex: 1; padding-bottom: 22px; }
-.slider input[type="range"] { width: 100%; margin: 8px 0 0; accent-color: var(--navy); cursor: pointer; }
-.slider-marks { position: absolute; left: 8px; right: 8px; bottom: 0; height: 16px; }
-.slider-marks span {
+.tabbar label:hover { color: var(--navy); }
+.tab-panels, .variants { position: relative; }
+span.variants, span.variant { display: block; }
+.tab-panel, .variant {
   position: absolute;
-  transform: translateX(-50%);
-  font-size: 12px;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
-.slider output {
-  min-width: 48px;
-  padding: 5px 8px;
-  text-align: center;
-  background: #FFFFFF;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  font-variant-numeric: tabular-nums;
-}
+.static-note { margin: 4px 0 0; max-width: 46ch; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.static .graph { min-height: 400px; }
+.static .choices label { white-space: nowrap; }
 
 .choices { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .choices label { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; cursor: pointer; }
 .choices input { width: 16px; height: 16px; margin: 0; accent-color: var(--navy); cursor: pointer; }
 
-.table-scroll { overflow-x: auto; }
+.table-scroll { max-height: 560px; overflow: auto; }
+.table-scroll thead th { position: sticky; top: 0; z-index: 1; }
 .data-table {
   width: 100%;
   border-collapse: collapse;

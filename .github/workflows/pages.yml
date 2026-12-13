@@ -1,6 +1,6 @@
 # Publishes the dashboard to GitHub Pages on every push to main (or from the Actions tab).
-# GitHub Pages can't run Python, so static_site/build.py runs the Dash app's own queries and
-# callbacks once and writes a static copy of the dashboard into _site/.
+# GitHub Pages can't run Python, so static_site/build.py (Python) runs the Dash app's own queries and
+# callbacks once for every choice the controls offer, and writes a static copy of the dashboard into _site/.
 name: Publish dashboard
 
 on:
@@ -25,7 +25,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.9"
           cache: pip
 
       - run: pip install -r requirements.txt

@@ -147,7 +147,7 @@ FROM bat b
 JOIN players p ON p.player_id = b.player_id
 LEFT JOIN outs o ON o.player_id = b.player_id
 WHERE b.balls >= :min_balls
-ORDER BY b.balls DESC
+ORDER BY b.balls DESC, batter
 """
 
 # ------------------------------------------------------------------------------------------
@@ -189,7 +189,7 @@ JOIN players p ON p.player_id = b.player_id
 LEFT JOIN outs o ON o.player_id = b.player_id
 LEFT JOIN v_latest_team t ON t.player_id = b.player_id
 WHERE b.balls >= :min_balls
-ORDER BY strike_rate DESC
+ORDER BY strike_rate DESC, batter
 """
 
 # ------------------------------------------------------------------------------------------
@@ -232,7 +232,7 @@ FROM ranked r
 JOIN players p ON p.player_id = r.player_id
 LEFT JOIN bowling_styles bs ON bs.bowling_style_id = p.bowling_style_id
 LEFT JOIN v_latest_team t ON t.player_id = r.player_id
-ORDER BY overall_rank, economy
+ORDER BY overall_rank, economy, bowler
 """
 
 # ------------------------------------------------------------------------------------------
@@ -255,10 +255,12 @@ both_ AS (
     SELECT 'wickets' AS what, * FROM bowl
 ),
 r AS (
-    SELECT *,
-           ROW_NUMBER() OVER (PARTITION BY what, year, team_id, phase_id ORDER BY amount DESC) AS rn,
+    SELECT b.*,
+           ROW_NUMBER() OVER (PARTITION BY what, year, team_id, phase_id
+                              ORDER BY amount DESC, pl.full_name) AS rn,   -- ties go to the first name A-Z
            SUM(amount) OVER (PARTITION BY what, year, team_id, phase_id) AS team_total
-    FROM both_
+    FROM both_ b
+    JOIN players pl ON pl.player_id = b.player_id
 )
 SELECT r.what, r.year, t.short_name AS team, r.phase_id, r.phase_name,
        MAX(CASE WHEN rn = 1 THEN p.full_name END) AS top1,
@@ -297,11 +299,13 @@ bowl AS (
 ),
 key_raw AS (
     SELECT player_id, 'batter' AS role FROM (
-        SELECT player_id, ROW_NUMBER() OVER (PARTITION BY year, phase_id ORDER BY amt DESC) AS rn FROM bat
+        SELECT b.player_id, ROW_NUMBER() OVER (PARTITION BY year, phase_id ORDER BY amt DESC, pl.full_name) AS rn
+        FROM bat b JOIN players pl ON pl.player_id = b.player_id
     ) WHERE rn <= 2
     UNION
     SELECT player_id, 'bowler' AS role FROM (
-        SELECT player_id, ROW_NUMBER() OVER (PARTITION BY year, phase_id ORDER BY amt DESC) AS rn FROM bowl
+        SELECT b.player_id, ROW_NUMBER() OVER (PARTITION BY year, phase_id ORDER BY amt DESC, pl.full_name) AS rn
+        FROM bowl b JOIN players pl ON pl.player_id = b.player_id
     ) WHERE rn <= 2
 ),
 -- one row per player (Jadeja shows up as both batter and bowler)
@@ -332,7 +336,7 @@ SELECT p.full_name AS player, MAX(g.role) AS role,
 FROM grid g
 JOIN players p ON p.player_id = g.player_id
 GROUP BY g.player_id
-ORDER BY played DESC
+ORDER BY played DESC, player
 """
 
 # ------------------------------------------------------------------------------------------
@@ -368,7 +372,7 @@ SELECT v.name AS venue, v.city,
 FROM v_balls b JOIN venues v ON v.venue_id = b.venue_id
 GROUP BY v.venue_id
 HAVING matches >= 5
-ORDER BY spin_overs_pct DESC
+ORDER BY spin_overs_pct DESC, v.city
 """
 
 # Q5b. best batters in the league against one bowling type (pace or spin)
@@ -406,5 +410,5 @@ JOIN players p ON p.player_id = b.player_id
 LEFT JOIN outs o ON o.player_id = b.player_id
 LEFT JOIN v_latest_team t ON t.player_id = b.player_id
 WHERE b.balls >= :min_balls
-ORDER BY strike_rate DESC
+ORDER BY strike_rate DESC, batter
 """
