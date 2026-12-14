@@ -1,10 +1,12 @@
 -- Schema of data/ipl.db, in Third Normal Form (3NF).
--- build_database.py runs this file on an empty database, then loads the raw data into it.
+-- build_database.py runs this file on an empty database, then data/normalize.sql fills the tables from the
+-- first-normal-form staging tables.
 --
--- Every table has a single-column surrogate key, so there are no partial dependencies (2NF), and every
--- non-key column describes only its own row's entity (3NF). Facts that belong to another entity live in
--- that entity's table and are reached through a foreign key: a venue's city is in venues, a player's
--- bowling style in players, whether a style is pace or spin in bowling_styles.
+-- Most tables have a single-column surrogate key; the three with a two-column key (lineups, delivery_extras,
+-- wickets) have one non-key column, which depends on the whole key. So no column depends on part of a key
+-- (2NF), and every non-key column describes only its own row's entity (3NF). Facts that belong to another
+-- entity live in that entity's table and are reached through a foreign key: a venue's city is in venues, a
+-- player's bowling style in players, whether a style is pace or spin in bowling_styles.
 
 PRAGMA foreign_keys = ON;
 

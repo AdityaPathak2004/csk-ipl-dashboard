@@ -4,7 +4,7 @@
 
 The same tables are in `csv/`, one file per table, and the table definitions are in `schema.sql`. Run `python export_data.py` from the project folder to write them again from the database.
 
-The raw, non-normalized source files are in `raw/`, and `python build_database.py` rebuilds `ipl.db` from them.
+The raw, non-normalized source files are in `raw/`. `python build_database.py` flattens them into first normal form (`interim/`), then normalizes them to 3NF in SQL (`schema.sql`, then `normalize.sql`) to rebuild `ipl.db`.
 
 | Table | Rows | Contents |
 |---|---:|---|

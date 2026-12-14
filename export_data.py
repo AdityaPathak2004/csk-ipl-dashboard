@@ -5,8 +5,8 @@
 #   python export_data.py
 #
 # data/ipl.db stays the source of truth (built by build_database.py from data/raw/); the dashboard and
-# run_analysis.py read the database, not the CSVs. data/schema.sql is the hand-written table definition
-# that build_database.py runs.
+# run_analysis.py read the database, not the CSVs. data/schema.sql (the tables) and data/normalize.sql (the
+# SQL that fills them) are hand-written and run by build_database.py.
 
 import csv
 import os
@@ -144,7 +144,8 @@ def main():
              "bowling styles from [CricketData.org](https://cricketdata.org).", "",
              "The same tables are in `csv/`, one file per table, and the table definitions are in `schema.sql`. "
              "Run `python export_data.py` from the project folder to write them again from the database.", "",
-             "The raw, non-normalized source files are in `raw/`, and `python build_database.py` rebuilds `ipl.db` from them.", "",
+             "The raw, non-normalized source files are in `raw/`. `python build_database.py` flattens them into first normal form "
+             "(`interim/`), then normalizes them to 3NF in SQL (`schema.sql`, then `normalize.sql`) to rebuild `ipl.db`.", "",
              "| Table | Rows | Contents |", "|---|---:|---|"]
     lines += [f"| `{t}` | {counts[t]:,} | {ABOUT[t][0]} |" for t in TABLES]
     lines += ["", "Keys ending in `_id` link tables: for example `deliveries.bowler_id` is a `players.player_id`.", ""]

@@ -1,10 +1,12 @@
-\texttt{seasons} & IPL seasons 2024, 2025, 2026 & 3 \\
-\texttt{teams} & The ten franchises & 10 \\
-\texttt{venues} & Grounds with their city & 14 \\
-\texttt{players} & Players, batting hand, bowling style & 312 \\
-\texttt{bowling\_styles} & Style name and pace/spin class & 10 \\
-\texttt{phases} & Powerplay, middle, death overs & 3 \\
-\texttt{matches} & Fixtures, toss, result, source IDs & 223 \\
-\texttt{innings} & Batting and bowling team per innings & 435 \\
-\texttt{deliveries} & One row per ball, extras and wickets & 51,901 \\
-\texttt{lineups} & Playing XI for each match & 5,241 \\
+\texttt{seasons} & \texttt{season\_id} & One IPL season & 3 \\
+\texttt{teams} & \texttt{team\_id} & One franchise & 10 \\
+\texttt{venues} & \texttt{venue\_id} & One ground (name, city) & 14 \\
+\texttt{phases} & \texttt{phase\_id} & Powerplay, middle or death overs & 3 \\
+\texttt{bowling\_styles} & \texttt{bowling\_style\_id} & A style and its pace/spin class & 10 \\
+\texttt{players} & \texttt{player\_id} & One player and his profile & 312 \\
+\texttt{matches} & \texttt{match\_id} & One fixture: date, venue, toss, result & 223 \\
+\texttt{lineups} & \texttt{(match\_id, player\_id)} & A player in a match's XI & 5,241 \\
+\texttt{innings} & \texttt{innings\_id} & One innings of a match & 435 \\
+\texttt{deliveries} & \texttt{delivery\_id} & One ball: batter, bowler, runs & 51,901 \\
+\texttt{delivery\_extras} & \texttt{(delivery\_id, extra\_type)} & One kind of extra on a ball & 3,176 \\
+\texttt{wickets} & \texttt{(delivery\_id, player\_out\_id)} & A player dismissed on a ball & 2,634 \\

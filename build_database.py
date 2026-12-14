@@ -11,11 +11,12 @@
 #
 # Steps, each printed as it runs:
 #   1. Extract  read every 2024-26 match from the Cricsheet zip
-#   2. 1NF      flatten the nested JSON into one row per ball with only single values in each column
-#               (written to data/interim/ so the non-normalized form can be inspected)
-#   3. 3NF      split the flat rows into entity tables (seasons, teams, venues, players, matches, innings,
-#               deliveries, ...) linked by keys, then load them into SQLite using data/schema.sql
-#   4. Check    foreign keys, row counts, and that every run in the raw data is in the database
+#   2. 1NF      Python flattens the nested JSON (and the fixture list's "ground, city" text) so that every
+#               column holds one value; the files go to data/interim/ so the flat form can be inspected
+#   3. 3NF      SQL does the rest: the flat files are loaded into staging tables, SQL queries check that the
+#               dependencies hold, data/schema.sql creates the 3NF tables and data/normalize.sql fills them
+#               with INSERT ... SELECT statements and joins
+#   4. Check    foreign keys, integrity, and that every run in the raw data is in the database
 #
 # Uses only the Python standard library and sqlite3.
 
@@ -32,6 +33,7 @@ RAW = os.path.join(HERE, "data", "raw")
 INTERIM = os.path.join(HERE, "data", "interim")
 DB = os.path.join(HERE, "data", "ipl.db")
 SCHEMA = os.path.join(HERE, "data", "schema.sql")
+NORMALIZE = os.path.join(HERE, "data", "normalize.sql")
 
 SEASONS = {"2024", "2025", "2026"}
 PHASES = [("Powerplay", 1, 6), ("Middle", 7, 15), ("Death", 16, 20)]
@@ -108,144 +110,129 @@ def flatten(cricsheet):
     return balls, xi
 
 
-# ---------------------------------------------------------------------------------------- 3. third normal form
-class Ids:
-    """Hands out surrogate keys 1, 2, 3, ... in order of first appearance."""
-
-    def __init__(self):
-        self.ids = {}
-
-    def __call__(self, key):
-        if key not in self.ids:
-            self.ids[key] = len(self.ids) + 1
-        return self.ids[key]
+MATCH_HEADER = ["cricsheet_match_id", "season", "match_date", "venue", "city", "team1", "team2", "toss_winner",
+                "toss_decision", "outcome_winner", "outcome_eliminator", "outcome_result", "win_by_runs",
+                "win_by_wickets", "method", "stage", "match_number"]
 
 
-def split_venue(text):
-    """'MA Chidambaram Stadium, Chennai' -> ('MA Chidambaram Stadium', 'Chennai'): one fact per column (1NF)."""
-    name, city = text.rsplit(",", 1)
-    return name.strip(), city.strip()
-
-
-def ordinal_number(match_name):
-    """'Chennai Super Kings vs Royal Challengers Bengaluru, 1st Match' -> 1; play-off names -> None."""
-    found = re.search(r",\s*(\d+)(?:st|nd|rd|th) Match\b", match_name or "")
-    return int(found.group(1)) if found else None
-
-
-def normalize(cricsheet, flat, xi):
-    fixtures = read_csv("cricketdata_fixtures.csv")
-    profiles = read_csv("cricketdata_players.csv")
-    fixes = read_csv("manual_fixes.csv")
-
-    season_id, team_id, venue_id, style_id = Ids(), Ids(), Ids(), Ids()
-    seasons, teams, venues, styles = {}, {}, {}, {}
-
-    # lookup tables from the fixture list
-    for f in fixtures:
-        seasons[season_id(int(f["season"]))] = (int(f["season"]), f["api_series_id"])
-        for name, short in ((f["team1"], f["team1_short"]), (f["team2"], f["team2_short"])):
-            teams[team_id(name)] = (name, short)
-        venues[venue_id(split_venue(f["venue"]))] = split_venue(f["venue"])
-
-    # players: CricketData.org profile + Cricsheet name, with the manual fixes applied
-    cricsheet_names = {}                     # the first spelling Cricsheet uses for each player ID
-    for row in xi:
-        cricsheet_names.setdefault(row[3], row[2])
-    for row in flat:
-        for name_col, id_col in ((15, 16), (17, 18), (19, 20), (28, 29)):
-            if row[id_col]:
-                cricsheet_names.setdefault(row[id_col], row[name_col])
-    fix = {(r["cricsheet_id"], r["field"]): r["value"] for r in fixes}
-    players, player_id = {}, {}
-    for n, p in enumerate(profiles, 1):
-        cid = p["cricsheet_id"]
-        style = fix.get((cid, "bowling_style"), p["bowling_style"])
-        sid = None
-        if style:
-            sid = style_id(style)
-            styles[sid] = (style, "spin" if any(w in style.lower() for w in SPIN_WORDS) else "pace")
-        players[n] = (p["full_name"], cid, cricsheet_names.get(cid), p["api_player_id"], p["batting_hand"], sid)
-        player_id[cid] = n
-    missing = set(cricsheet_names) - set(player_id)
-    assert not missing, f"players in the ball-by-ball data with no profile: {sorted(missing)}"
-    unused = set(player_id) - set(cricsheet_names)
-    assert not unused, f"profiles for players who never appear: {sorted(unused)}"
-
-    # matches: each fixture, linked to its Cricsheet file by date and the two teams
-    by_key = {(m["info"]["dates"][0], frozenset(m["info"]["teams"])): cid for cid, m in cricsheet.items()}
-    assert len(by_key) == len(cricsheet), "two Cricsheet matches share a date and teams"
-    matches, match_id, linked = {}, {}, set()
-    for n, f in enumerate(fixtures, 1):
-        cid = by_key.get((f["match_date"], frozenset((f["team1"], f["team2"]))))
-        venue = venue_id(split_venue(f["venue"]))
-        season = season_id(int(f["season"]))
-        if cid is None:        # no ball-by-ball record: the fixture list is the only source
-            matches[n] = (season, f["api_match_id"], None, f["match_date"], "League", ordinal_number(f["match_name"]),
-                          venue, team_id(f["team1"]), team_id(f["team2"]), None, None, "no result", None, None, None,
-                          None)
-            continue
-        linked.add(cid)
-        match_id[cid] = n
-        info = cricsheet[cid]["info"]
-        out = info["outcome"]
-        if "winner" in out:
-            result, winner = "win", out["winner"]
-        else:
-            result, winner = out["result"], out.get("eliminator")   # a tie is decided by a super over
+def flatten_matches(cricsheet):
+    """Each match's info block -> one row per match (1NF), keeping Cricsheet's own fields as they are.
+    Deciding what they mean (result, winner of a tie, default stage) is left to the SQL in normalize.sql."""
+    rows = []
+    for cid, m in sorted(cricsheet.items(), key=lambda kv: (kv[1]["info"]["dates"][0], kv[0])):
+        info, out = m["info"], m["info"]["outcome"]
         event = info.get("event", {})
-        matches[n] = (season, f["api_match_id"], cid, info["dates"][0], event.get("stage", "League"),
-                      event.get("match_number"), venue, team_id(f["team1"]), team_id(f["team2"]),
-                      team_id(info["toss"]["winner"]), info["toss"]["decision"], result,
-                      team_id(winner) if winner else None, out.get("by", {}).get("runs"),
-                      out.get("by", {}).get("wickets"), out.get("method"))
-    assert linked == set(cricsheet), f"Cricsheet matches missing from the fixture list: {set(cricsheet) - linked}"
-
-    lineups = [(match_id[cid], player_id[pid], team_id(team)) for cid, team, _, pid in xi]
-
-    innings, innings_id = {}, {}
-    deliveries, extras, wickets = [], [], []
-    for row in flat:
-        key = (row[0], row[10])
-        if key not in innings_id:
-            innings_id[key] = len(innings_id) + 1
-            innings[innings_id[key]] = (match_id[row[0]], row[10], team_id(row[11]), team_id(row[12]))
-        did = len(deliveries) + 1
-        deliveries.append((did, innings_id[key], row[13], row[14], player_id[row[16]], player_id[row[18]],
-                           player_id[row[20]], row[21]))
-        for t, runs in zip(EXTRA_TYPES, row[22:27]):
-            if runs:
-                extras.append((did, t, runs))
-        if row[27]:
-            wickets.append((did, player_id[row[29]], row[27]))
-
-    phases = {n: p for n, p in enumerate(PHASES, 1)}
-    return dict(seasons=seasons, teams=teams, venues=venues, phases=phases, bowling_styles=styles,
-                players=players, matches=matches, lineups=lineups, innings=innings, deliveries=deliveries,
-                delivery_extras=extras, wickets=wickets)
+        rows.append([cid, info["season"], info["dates"][0], info["venue"], info.get("city"), *info["teams"],
+                     info["toss"]["winner"], info["toss"]["decision"], out.get("winner"), out.get("eliminator"),
+                     out.get("result"), out.get("by", {}).get("runs"), out.get("by", {}).get("wickets"),
+                     out.get("method"), event.get("stage"), event.get("match_number")])
+    return rows
 
 
-def load(tables):
-    tmp = DB + ".building"
-    if os.path.exists(tmp):
-        os.remove(tmp)
-    con = sqlite3.connect(tmp)
-    with open(SCHEMA, encoding="utf-8") as f:
-        con.executescript(f.read())
+FIXTURE_HEADER = ["api_match_id", "api_series_id", "season", "match_date", "match_name", "match_number",
+                  "venue_name", "venue_city", "team1", "team1_short", "team2", "team2_short", "status"]
 
-    def put(table, rows, keyed=True):
-        rows = [(k,) + tuple(v) for k, v in rows.items()] if keyed else rows
+
+def flatten_fixtures():
+    """CricketData.org's fixture list -> 1NF: 'MA Chidambaram Stadium, Chennai' holds two facts, so it is split
+    into ground and city, and the match number is read out of the match name ('..., 1st Match' -> 1)."""
+    rows = []
+    for f in read_csv("cricketdata_fixtures.csv"):
+        name, city = (part.strip() for part in f["venue"].rsplit(",", 1))
+        number = re.search(r",\s*(\d+)(?:st|nd|rd|th) Match\b", f["match_name"] or "")
+        rows.append([f["api_match_id"], f["api_series_id"], f["season"], f["match_date"], f["match_name"],
+                     int(number.group(1)) if number else None, name, city, f["team1"], f["team1_short"],
+                     f["team2"], f["team2_short"], f["status"]])
+    return rows
+
+
+# ---------------------------------------------------------------------------------------- 3. third normal form (SQL)
+# Staging tables hold the 1NF files exactly as written, one row per line, in file order. normalize.sql turns
+# them into the 3NF tables. The declared types make SQLite store numbers as numbers.
+STAGING = {
+    "stg_balls": ("interim/deliveries_1nf.csv", """
+        cricsheet_match_id TEXT, season INTEGER, match_date TEXT, venue TEXT, city TEXT, team1 TEXT, team2 TEXT,
+        toss_winner TEXT, toss_decision TEXT, winner TEXT, innings_no INTEGER, batting_team TEXT,
+        bowling_team TEXT, over_no INTEGER, ball_seq INTEGER, batter TEXT, batter_cricsheet_id TEXT,
+        non_striker TEXT, non_striker_cricsheet_id TEXT, bowler TEXT, bowler_cricsheet_id TEXT,
+        batter_runs INTEGER, extras_wides INTEGER, extras_noballs INTEGER, extras_byes INTEGER,
+        extras_legbyes INTEGER, extras_penalty INTEGER, wicket_kind TEXT, player_out TEXT,
+        player_out_cricsheet_id TEXT"""),
+    "stg_xi": ("interim/lineups_1nf.csv", "cricsheet_match_id TEXT, team TEXT, player TEXT, player_cricsheet_id TEXT"),
+    "stg_matches": ("interim/matches_1nf.csv", """
+        cricsheet_match_id TEXT, season INTEGER, match_date TEXT, venue TEXT, city TEXT, team1 TEXT, team2 TEXT,
+        toss_winner TEXT, toss_decision TEXT, outcome_winner TEXT, outcome_eliminator TEXT, outcome_result TEXT,
+        win_by_runs INTEGER, win_by_wickets INTEGER, method TEXT, stage TEXT, match_number INTEGER"""),
+    "stg_fixtures": ("interim/fixtures_1nf.csv", """
+        api_match_id TEXT, api_series_id TEXT, season INTEGER, match_date TEXT, match_name TEXT,
+        match_number INTEGER, venue_name TEXT, venue_city TEXT, team1 TEXT, team1_short TEXT, team2 TEXT,
+        team2_short TEXT, status TEXT"""),
+    "stg_profiles": ("raw/cricketdata_players.csv", """
+        api_player_id TEXT, full_name TEXT, batting_hand TEXT, bowling_style TEXT, cricsheet_id TEXT"""),
+    "stg_fixes": ("raw/manual_fixes.csv", "cricsheet_id TEXT, full_name TEXT, field TEXT, value TEXT, reason TEXT"),
+}
+
+# Before splitting, check in SQL that each dependency the split relies on really holds in the flat data,
+# and that every name can be matched. Each query counts the rows that break the rule; all must be 0.
+CHECKS_1NF = {
+    "match facts are the same on every ball of a match (match -> date, venue, teams, toss, winner)": """
+        SELECT COUNT(*) FROM (SELECT cricsheet_match_id FROM stg_balls GROUP BY cricsheet_match_id
+            HAVING COUNT(DISTINCT season || '|' || match_date || '|' || venue || '|' || IFNULL(city, '') || '|' ||
+                   team1 || '|' || team2 || '|' || toss_winner || '|' || toss_decision || '|' ||
+                   IFNULL(winner, '')) > 1)""",
+    "each innings has one batting and one bowling team ((match, innings) -> teams)": """
+        SELECT COUNT(*) FROM (SELECT 1 FROM stg_balls GROUP BY cricsheet_match_id, innings_no
+            HAVING COUNT(DISTINCT batting_team || '|' || bowling_team) > 1)""",
+    "each ball appears once ((match, innings, over, ball) is a key)": """
+        SELECT COUNT(*) FROM (SELECT 1 FROM stg_balls GROUP BY cricsheet_match_id, innings_no, over_no, ball_seq
+            HAVING COUNT(*) > 1)""",
+    "each season has one series ID (year -> series)": """
+        SELECT COUNT(*) FROM (SELECT 1 FROM stg_fixtures GROUP BY season HAVING COUNT(DISTINCT api_series_id) > 1)""",
+    "each team name has one short name (team -> short name)": """
+        SELECT COUNT(*) FROM (SELECT name FROM (SELECT team1 AS name, team1_short AS s FROM stg_fixtures
+                                                UNION ALL SELECT team2, team2_short FROM stg_fixtures)
+                              GROUP BY name HAVING COUNT(DISTINCT s) > 1)""",
+    "each player ID has one profile": """
+        SELECT COUNT(*) FROM (SELECT 1 FROM stg_profiles GROUP BY cricsheet_id HAVING COUNT(*) > 1)""",
+    "every player in the ball-by-ball data has a profile": """
+        SELECT COUNT(*) FROM (SELECT batter_cricsheet_id AS id FROM stg_balls
+                              UNION SELECT non_striker_cricsheet_id FROM stg_balls
+                              UNION SELECT bowler_cricsheet_id FROM stg_balls
+                              UNION SELECT player_cricsheet_id FROM stg_xi) u
+        WHERE id NOT IN (SELECT cricsheet_id FROM stg_profiles)""",
+    "every profile belongs to a player who appears": """
+        SELECT COUNT(*) FROM stg_profiles WHERE cricsheet_id NOT IN (
+            SELECT batter_cricsheet_id FROM stg_balls UNION SELECT non_striker_cricsheet_id FROM stg_balls
+            UNION SELECT bowler_cricsheet_id FROM stg_balls UNION SELECT player_cricsheet_id FROM stg_xi)""",
+    "every Cricsheet match matches exactly one fixture (by date and teams)": """
+        SELECT COUNT(*) FROM stg_matches m WHERE (SELECT COUNT(*) FROM stg_fixtures f
+            WHERE f.match_date = m.match_date AND ((f.team1 = m.team1 AND f.team2 = m.team2)
+                                                OR (f.team1 = m.team2 AND f.team2 = m.team1))) <> 1""",
+}
+
+
+def load_staging(con):
+    for table, (path, columns) in STAGING.items():
+        con.execute(f"CREATE TABLE {table} ({columns})")
+        with open(os.path.join(HERE, "data", path), newline="", encoding="utf-8") as f:
+            reader = csv.reader(f)
+            next(reader)
+            rows = [[v if v != "" else None for v in row] for row in reader]
         marks = ",".join("?" * len(rows[0]))
         con.executemany(f"INSERT INTO {table} VALUES ({marks})", rows)
 
-    for t in ("seasons", "teams", "venues", "phases", "bowling_styles", "players", "matches"):
-        put(t, tables[t])
-    put("lineups", tables["lineups"], keyed=False)
-    put("innings", tables["innings"])
-    for t in ("deliveries", "delivery_extras", "wickets"):
-        put(t, tables[t], keyed=False)
+
+def normalize(con):
+    """Create the empty 3NF tables (schema.sql), fill them from the staging tables (normalize.sql), and drop
+    the staging tables."""
+    with open(SCHEMA, encoding="utf-8") as f:
+        con.executescript(f.read())
+    with open(NORMALIZE, encoding="utf-8") as f:
+        con.executescript(f.read())
+    for table in STAGING:
+        con.execute(f"DROP TABLE {table}")
     con.commit()
-    return con, tmp
+    con.execute("VACUUM")
 
 
 # ---------------------------------------------------------------------------------------- 4. checks
@@ -253,6 +240,11 @@ def check(con, cricsheet):
     bad = con.execute("PRAGMA foreign_key_check").fetchall()
     assert not bad, f"foreign key errors: {bad[:5]}"
     assert con.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    # innings.bowling_team_id is kept for simpler queries, so check that it is always the match's other team
+    odd = con.execute("""SELECT COUNT(*) FROM innings i JOIN matches m ON m.match_id = i.match_id
+                         WHERE NOT ((i.batting_team_id = m.team1_id AND i.bowling_team_id = m.team2_id)
+                                 OR (i.batting_team_id = m.team2_id AND i.bowling_team_id = m.team1_id))""").fetchone()[0]
+    assert odd == 0, f"{odd} innings whose teams are not the match's two teams"
     # every run in the raw data is in the database, innings by innings
     for cid, m in cricsheet.items():
         for inn_no, inn in enumerate([i for i in m["innings"] if not i.get("super_over")], 1):
@@ -268,16 +260,28 @@ def main():
     cricsheet = extract_cricsheet()
     print(f"   {len(cricsheet)} matches from the 2024, 2025 and 2026 seasons")
 
-    print("2. First normal form: one row per ball ...")
+    print("2. First normal form (Python): one value per column ...")
     flat, xi = flatten(cricsheet)
     os.makedirs(INTERIM, exist_ok=True)
     write_csv(os.path.join(INTERIM, "deliveries_1nf.csv"), FLAT_HEADER, flat)
     write_csv(os.path.join(INTERIM, "lineups_1nf.csv"), ["cricsheet_match_id", "team", "player", "player_cricsheet_id"], xi)
-    print(f"   {len(flat):,} balls and {len(xi):,} playing-XI rows written to data/interim/")
+    write_csv(os.path.join(INTERIM, "matches_1nf.csv"), MATCH_HEADER, flatten_matches(cricsheet))
+    write_csv(os.path.join(INTERIM, "fixtures_1nf.csv"), FIXTURE_HEADER, flatten_fixtures())
+    print(f"   {len(flat):,} balls, {len(xi):,} playing-XI rows, {len(cricsheet)} matches and the fixture list "
+          "written to data/interim/")
 
-    print("3. Third normal form: splitting into tables and loading SQLite ...")
-    tables = normalize(cricsheet, flat, xi)
-    con, tmp = load(tables)
+    print("3. Third normal form (SQL): staging tables -> schema.sql -> normalize.sql ...")
+    tmp = DB + ".building"
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    con = sqlite3.connect(tmp)
+    load_staging(con)
+    for rule, sql in CHECKS_1NF.items():
+        broken = con.execute(sql).fetchone()[0]
+        assert broken == 0, f"{broken} rows break the rule: {rule}"
+    print(f"   all {len(CHECKS_1NF)} dependency and matching checks hold in the flat data")
+    normalize(con)
+
     print("4. Checks: foreign keys, integrity, runs per innings ...")
     check(con, cricsheet)
     for t in ("seasons", "teams", "venues", "phases", "bowling_styles", "players", "matches", "lineups", "innings",
